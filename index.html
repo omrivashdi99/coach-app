@@ -111,7 +111,7 @@
     <div class="card rise" style="--i:1"><h2>Progress</h2><div id="progress"></div></div>
     <div class="card rise" style="--i:2"><h2 id="wk-head">Sunday review</h2><div id="weekly"></div></div>
     <div class="card rise" style="--i:3"><h2>Your cue words</h2>
-      <p class="notice">One or two words you say to yourself to lock in before a set or a rep, like an instruction ("low and quick"). Instruction-type cues helped skill tasks most in a review of 32 studies (R43). They show on the interval timer. (That review was across many sports, not soccer only.)</p>
+      <p class="notice">One or two words you say to yourself to lock in before a set or a rep, like an instruction ("low and quick"). Instruction-type cues helped skill tasks most in a review of 32 studies (R43). (That review was across many sports, not soccer only.)</p>
       <div class="row"><input id="cue-in" type="text" maxlength="24" placeholder="Type a cue word" style="flex:1"><button class="tag" id="cue-add" type="button" style="min-height:48px">Add</button></div>
       <div class="row" id="cues" style="margin-top:10px"></div>
     </div>
@@ -120,18 +120,6 @@
     <div id="drills"></div>
   </section>
 
-  <section id="view-timer" hidden>
-    <div class="card" style="text-align:center">
-      <p class="notice" id="t-what">Intervals</p>
-      <div id="t-phase" style="font:700 22px 'Space Grotesk',sans-serif;margin-top:8px">Ready</div>
-      <div id="t-clock" style="font:700 88px/1 'Space Grotesk',sans-serif;margin:18px 0;font-variant-numeric:tabular-nums">0:00</div>
-      <div id="t-rep" class="notice">-</div>
-      <div id="t-cue" style="font:700 26px 'Space Grotesk',sans-serif;color:var(--accent);min-height:36px;margin-top:10px"></div>
-      <button class="big" id="t-go" type="button">Start</button>
-      <div class="row" style="justify-content:center;margin-top:10px"><button class="tag" id="t-reset" type="button" style="min-height:48px">Reset</button><button class="tag" id="t-close" type="button" style="min-height:48px">Back to today</button></div>
-      <p class="notice" style="margin-top:14px">Beeps at each change, 3-2-1 before the end. Keep the screen on.</p>
-    </div>
-  </section>
 
   <section id="view-log" hidden>
     <p class="notice" id="log-date"></p>
@@ -145,7 +133,7 @@
       <label>Soreness (0 none - 10 worst)</label>
       <div class="choices" data-field="soreness"></div>
       <div id="where-wrap" hidden>
-        <label>Where?</label>
+        <label>Where? (tap all that apply)</label>
         <div class="choices wide" data-field="sorenessWhere"></div>
       </div>
       <p class="notice warnline" id="pain-note" hidden>Soreness 7 or more: mobility only today, and tell the team athletic trainer.</p>
@@ -342,7 +330,7 @@
     if (sore === null) errors.push('Soreness: required (0 = none).');
     else if (isNaN(sore) || sore % 1 !== 0 || sore < 0 || sore > 10) errors.push('Soreness: whole number 0 to 10.');
     else if (sore > 0 && !where) errors.push('Soreness: say where (e.g. hamstring).');
-    if (where.length > 60) errors.push('Soreness place: 60 characters max.');
+    if (where.length > 120) errors.push('Soreness place: 120 characters max.');
     if (ball !== null && (isNaN(ball) || ball % 1 !== 0 || ball < 1 || ball > 10)) errors.push('Ball confidence: whole number 1 to 10.');
 
     if (errors.length) return { ok: false, errors: errors, row: null };
@@ -379,7 +367,7 @@
     if (sore === null) errors.push('Tap soreness (0 = none).');
     else if (isNaN(sore) || sore % 1 !== 0 || sore < 0 || sore > 10) errors.push('Soreness: whole number 0 to 10.');
     else if (sore > 0 && !where) errors.push('Tap where it is sore.');
-    if (where.length > 60) errors.push('Soreness place: 60 characters max.');
+    if (where.length > 120) errors.push('Soreness place: 120 characters max.');
     if (errors.length) return { ok: false, errors: errors, row: null };
     return { ok: true, errors: [], painFlag: sore >= 7, row: {
       Date: opts.date || todayNY(opts.now), SleepHours: String(sleep), SleepQuality: quality,
@@ -1177,12 +1165,6 @@ window.CoachWeekly = module.exports; })();
           more.appendChild(ul);
         }
       }
-      var iv = X.parseIntervals(it.details);
-      if (it.section === 'SESSION' && iv) {
-        var go = el('button', 'act', 'Start timer'); go.type = 'button';
-        go.addEventListener('click', function () { openTimer(it.title, iv); });
-        more.appendChild(go);
-      }
       var srcs = [it.source].concat(it.children.map(function (c) { return c.source; })).join(' ');
       var why = X.whyThis(srcs, window.COACH_LIBRARY || []);
       if (why.rows.length) {
@@ -1212,12 +1194,19 @@ window.CoachWeekly = module.exports; })();
     var box = document.querySelector('[data-field="' + field + '"]');
     box.textContent = '';
     values.forEach(function (v) { var b = el('button', '', label ? label(v) : String(v)); b.type = 'button'; b.dataset.v = String(v); box.appendChild(b); });
-    box.addEventListener('click', function (e) { var t = e.target.closest('button'); if (t) set(field, st[field] === t.dataset.v ? '' : t.dataset.v); });
+    box.addEventListener('click', function (e) { var t = e.target.closest('button'); if (t) set(field, MULTI[field] ? t.dataset.v : (st[field] === t.dataset.v ? '' : t.dataset.v)); });
   }
+  var MULTI = { sorenessWhere: true };   // fields where several taps are allowed
   function set(field, v) {
+    if (MULTI[field] && v !== '') {
+      var cur = st[field] ? st[field].split(', ') : [], k = cur.indexOf(v);
+      if (k >= 0) cur.splice(k, 1); else cur.push(v);
+      v = L.BODY_PARTS.filter(function (p) { return cur.indexOf(p) >= 0; }).join(', ');
+    }
     st[field] = v;
     var box = document.querySelector('[data-field="' + field + '"]');
-    Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.v === v)); });
+    var on = MULTI[field] ? (v ? v.split(', ') : []) : [v];
+    Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', String(on.indexOf(c.dataset.v) >= 0)); });
     if (field === 'soreness') { $('where-wrap').hidden = !(Number(v) > 0); $('pain-note').hidden = !(Number(v) >= 7); }
     if (field === 'category') $('dist-wrap').hidden = !/Cooper/.test(v);
   }
@@ -1328,41 +1317,6 @@ window.CoachWeekly = module.exports; })();
   }
   $('cue-add').addEventListener('click', function () { var v = $('cue-in').value.trim(); if (!v) return; var all = getCues(); if (all.indexOf(v) < 0) all.push(v); setCues(all); $('cue-in').value = ''; renderCues(); });
 
-  // ---- Interval timer: numbers come only from the plan's session text ----
-  var T = { steps: [], i: 0, left: 0, running: false, timer: null, ctx: null };
-  function beep(freq, ms) {
-    try { T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)(); var o = T.ctx.createOscillator(), g = T.ctx.createGain();
-      o.frequency.value = freq; o.connect(g); g.connect(T.ctx.destination); g.gain.value = 0.2; o.start(); o.stop(T.ctx.currentTime + ms / 1000); } catch (e) {}
-  }
-  function drawTimer() {
-    var s = T.steps[T.i];
-    if (!s) { $('t-phase').textContent = 'Done'; $('t-clock').textContent = '0:00'; $('t-rep').textContent = 'Log it in the Log tab.'; $('t-cue').textContent = ''; $('t-go').textContent = 'Start again'; return; }
-    $('t-phase').textContent = s.kind === 'WORK' ? 'WORK' : 'Jog / rest';
-    $('t-phase').style.color = s.kind === 'WORK' ? 'var(--accent)' : 'var(--muted)';
-    $('t-clock').textContent = X.mmss(T.left);
-    var reps = T.steps.filter(function (x) { return x.kind === 'WORK'; }).length;
-    $('t-rep').textContent = 'Rep ' + s.rep + ' of ' + reps;
-    var cues = getCues(); $('t-cue').textContent = s.kind === 'WORK' && cues.length ? cues[(s.rep - 1) % cues.length] : '';
-  }
-  function tick() {
-    T.left--;
-    if (T.left > 0 && T.left <= 3) beep(660, 120);
-    if (T.left <= 0) { T.i++; beep(990, 350); if (T.steps[T.i]) T.left = T.steps[T.i].seconds; else { stopTimer(); } }
-    drawTimer();
-  }
-  function stopTimer() { T.running = false; clearInterval(T.timer); $('t-go').textContent = T.steps[T.i] ? 'Resume' : 'Start again'; }
-  function openTimer(title, iv) {
-    stopTimer(); T.steps = X.timerSteps(iv); T.i = 0; T.left = T.steps[0].seconds;
-    $('t-what').textContent = title + ' · ' + iv.reps + ' x ' + X.mmss(iv.work_s) + (iv.reps > 1 ? ' / ' + X.mmss(iv.rest_s) + ' rest' : '');
-    $('t-go').textContent = 'Start'; drawTimer(); show('timer');
-  }
-  $('t-go').addEventListener('click', function () {
-    if (T.running) { stopTimer(); return; }
-    if (!T.steps[T.i]) { T.i = 0; T.left = T.steps[0] ? T.steps[0].seconds : 0; }
-    T.running = true; $('t-go').textContent = 'Pause'; beep(990, 200); T.timer = setInterval(tick, 1000); drawTimer();
-  });
-  $('t-reset').addEventListener('click', function () { stopTimer(); T.i = 0; T.left = T.steps[0] ? T.steps[0].seconds : 0; $('t-go').textContent = 'Start'; drawTimer(); });
-  $('t-close').addEventListener('click', function () { show('today'); });
 
   var weekLoaded = false;
   function renderWeek(res) {
@@ -1377,7 +1331,7 @@ window.CoachWeekly = module.exports; })();
     });
   }
   function show(which) {
-    ['today', 'week', 'log', 'more', 'timer'].forEach(function (w) { $('view-' + w).hidden = which !== w; var t = $('tab-' + w); if (t) t.setAttribute('aria-selected', String(which === w)); });
+    ['today', 'week', 'log', 'more'].forEach(function (w) { $('view-' + w).hidden = which !== w; var t = $('tab-' + w); if (t) t.setAttribute('aria-selected', String(which === w)); });
     if (which === 'more' && !moreLoaded) { moreLoaded = true; loadMore(); }
     if (which === 'week' && !weekLoaded) { weekLoaded = true; S.readWeek(L.todayNY()).then(renderWeek); }
   }
