@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coach</title>
+<meta name="apple-mobile-web-app-title" content="Coach">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0D1712">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+         background:#0D1712; color:#EEF5EF; font:16px/1.5 system-ui, sans-serif; text-align:center; padding:24px; box-sizing:border-box; }
+  img { width:120px; height:120px; border-radius:27px; }
+  a.go { background:#C8F135; color:#0D1712; font-weight:700; padding:14px 28px; border-radius:14px; text-decoration:none; }
+  p { color:#A9BDB0; max-width:320px; margin:0; }
+</style>
+</head>
+<body>
+<img src="apple-touch-icon.png" alt="Coach logo">
+<a class="go" id="go" href="https://claude.ai/artifact/FHESt4jpQfeKk7KgtkSDi8">Open Coach</a>
+<p id="hint">To get the Coach icon on your phone: tap Share, then "Add to Home Screen".</p>
+<script>
+  // Opened from the Home Screen icon: go straight to the coach app. In Safari: stay, so "Add to Home Screen" picks up this icon.
+  var standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search);
+  if (standalone) { document.getElementById('hint').textContent = 'Opening your coach...'; location.replace(document.getElementById('go').href); }
+</script>
+</body>
+</html>
