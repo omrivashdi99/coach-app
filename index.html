@@ -1,33 +1,1403 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Coach</title>
-<meta name="apple-mobile-web-app-title" content="Coach">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coach - Today</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coach">
 <meta name="theme-color" content="#0D1712">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600;700&display=swap">
+<meta name="claude:search" content="A one-screen phone app for a soccer player: today's training and meal plan read from a Google Sheet, plus a tap-only log of sleep, soreness and each session's type, minutes and effort. Big buttons, no typing. A training diary and readiness check-in.">
 <style>
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
-         background:#0D1712; color:#EEF5EF; font:16px/1.5 system-ui, sans-serif; text-align:center; padding:24px; box-sizing:border-box; }
-  img { width:120px; height:120px; border-radius:27px; }
-  a.go { background:#C8F135; color:#0D1712; font-weight:700; padding:14px 28px; border-radius:14px; text-decoration:none; }
-  p { color:#A9BDB0; max-width:320px; margin:0; }
+  /* Pitch Night (the athlete, 2026-12-15): 60% night green, 30% cards, 10% lime = the next thing to do.
+     Day status keeps its own green/yellow/red, never the accent. */
+  :root { color-scheme:dark; --bg:#0D1712; --card:#1A2A21; --ink:#EEF5EF; --muted:#A9BDB0; --line:#2B3D33;
+          --accent:#C8F135; --accent-ink:#0D1712; --green:#3DDC84; --yellow:#F2B705; --red:#FF5A5F; --blue:#C8F135; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:17px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:560px; margin:0 auto; padding:12px 12px 96px; }
+  h1, h2, .badge, .big, nav button { font-family:"Space Grotesk",Inter,system-ui,sans-serif; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px 16px; margin:10px 0; }
+  h1 { font-size:22px; margin:0 0 6px; } h2 { font-size:18px; margin:18px 4px 6px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:6px 12px; border-radius:999px; font-weight:700; color:#fff; font-size:15px; }
+  .GREEN { background:var(--green); color:#0D1712; } .YELLOW { background:var(--yellow); color:#0D1712; } .RED { background:var(--red); color:#0D1712; } .UNKNOWN { background:var(--muted); }
+  .tag { padding:6px 12px; border-radius:999px; border:1px solid var(--line); font-size:15px; }
+  .notice { font-size:15px; color:var(--muted); }
+  .alert { border-left:6px solid var(--yellow); }
+  .alert.CHECK { border-left-color:var(--red); background:color-mix(in srgb, var(--red) 10%, var(--card)); }
+  .alert b { display:block; }
+  .error { border-left:6px solid var(--red); }
+  .item { width:100%; text-align:left; background:var(--card); color:var(--ink); border:1px solid var(--line);
+          border-radius:18px; padding:14px 16px; margin:8px 0; font:inherit; cursor:pointer; display:block; }
+  .item .time { color:var(--muted); font-size:15px; } .item .title { font-weight:650; }
+  .item .kind { font-size:12px; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+  .more { margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  .more ul { margin:6px 0 0; padding-left:20px; } .src { font-size:14px; color:var(--muted); margin-top:8px; }
+  .parts div { margin:4px 0; } .parts b { margin-right:4px; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--card); border-top:1px solid var(--line); }
+  nav button { flex:1; padding:18px 0; font-weight:600; font-size:17px; background:none; border:0; color:var(--muted); cursor:pointer; }
+  nav button[aria-selected="true"] { color:var(--accent); }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  input[type=number], input[type=text] { width:100%; font-size:20px; padding:12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .choices { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(52px,1fr)); }
+  .choices button { min-height:48px; padding:12px 0; font:600 18px Inter,system-ui; border-radius:14px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; transition:transform .12s; }
+  .choices button:active { transform:scale(.96); }
+  button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  button.tag { background:transparent; color:var(--ink); font:600 15px Inter,sans-serif; cursor:pointer; }
+  .why { margin-top:10px; padding:10px 12px; border-radius:12px; background:var(--bg); font-size:15px; } .why b { color:var(--accent); }
+  .act { display:inline-flex; align-items:center; min-height:44px; padding:0 16px; margin-top:10px; border-radius:12px; border:0; background:var(--accent); color:var(--accent-ink); font:700 16px Inter,sans-serif; cursor:pointer; }
+  .ev { display:flex; gap:10px; padding:8px 0; border-top:1px solid var(--line); } .ev:first-of-type { border-top:0; }
+  .ev .t { min-width:128px; color:var(--muted); font-size:15px; } .dot { width:10px; height:10px; border-radius:50%; margin-top:8px; flex:none; background:var(--line); }
+  .dot.match { background:var(--red); } .dot.team { background:#dd6b20; } .dot.class { background:#2c5282; } .dot.coach { background:var(--green); }
+  .watchline { color:var(--green); font-weight:600; }
+  .choices.wide { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); }
+  .choices.wide button { font-size:16px; padding:14px 8px; }
+  .warnline { color:var(--red); font-weight:600; }
+  .choices button[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  .big { width:100%; padding:18px; font-weight:700; font-size:19px; border:0; border-radius:16px; background:var(--accent); color:var(--accent-ink); margin-top:18px; cursor:pointer; }
+  .big:disabled { opacity:.5; }
+  .check { display:flex; gap:10px; align-items:center; font-weight:600; margin-top:14px; }
+  .check input { width:26px; height:26px; }
+  ul.errs { color:var(--red); padding-left:20px; }
+  /* Motion: cards rise in one after another; a saved button pops. Off when the phone asks for reduced motion. */
+  @keyframes rise { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.04); } 100% { transform:scale(1); } }
+  .rise { animation:rise .42s cubic-bezier(.2,.9,.25,1.15) both; animation-delay:calc(var(--i,0) * 60ms); }
+  .saved { animation:pop .35s ease-out; }
+  .big svg { vertical-align:-4px; margin-right:6px; }
+  /* Logo: Pulse Ball (the athlete, Dec 15). The pulse line draws in on open. */
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:6px; font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:15px; letter-spacing:.02em; color:var(--accent); }
+  .brand svg { width:34px; height:34px; flex:none; }
+  .brand .pulse { stroke-dasharray:120; animation:pulse-draw 1.6s cubic-bezier(.2,.8,.2,1) .2s both; }
+  @keyframes pulse-draw { from { stroke-dashoffset:120; } to { stroke-dashoffset:0; } }
+  @media (prefers-reduced-motion: reduce) { .brand .pulse { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .rise, .saved { animation:none; } .choices button { transition:none; } }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
-<img src="apple-touch-icon.png" alt="Coach logo">
-<a class="go" id="go" href="https://claude.ai/artifact/FHESt4jpQfeKk7KgtkSDi8">Open Coach</a>
-<p id="hint">To get the Coach icon on your phone: tap Share, then "Add to Home Screen".</p>
+<main>
+  <section id="view-today">
+    <div class="card" id="top">
+      <div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>COACH</div>
+      <h1 id="day">Loading today...</h1>
+      <div class="row"><span id="zone" class="badge UNKNOWN">-</span><span id="md" class="tag" hidden></span><span id="week" class="tag" hidden></span></div>
+      <p id="notice" class="notice"></p>
+    </div>
+    <div id="problems"></div>
+    <div id="alerts"></div>
+    <h2 id="tl-head" hidden>Today's timeline</h2>
+    <div id="timeline"></div>
+    <p class="notice" id="tap-hint" hidden>Tap any item for details and source.</p>
+  </section>
+
+  <section id="view-week" hidden>
+    <div class="card"><h1>Next 7 days</h1><p class="notice" id="week-notice">Loading your calendar...</p></div>
+    <div id="week-days"></div>
+  </section>
+
+  <section id="view-more" hidden>
+    <div class="card rise"><h1 id="streak">Streak</h1><p class="notice" id="streak-note">Loading your log...</p></div>
+    <div class="card rise" style="--i:1"><h2>Progress</h2><div id="progress"></div></div>
+    <div class="card rise" style="--i:2"><h2 id="wk-head">Sunday review</h2><div id="weekly"></div></div>
+    <div class="card rise" style="--i:3"><h2>Your cue words</h2>
+      <p class="notice">One or two words you say to yourself to lock in before a set or a rep, like an instruction ("low and quick"). Instruction-type cues helped skill tasks most in a review of 32 studies (R43). They show on the interval timer. (That review was across many sports, not soccer only.)</p>
+      <div class="row"><input id="cue-in" type="text" maxlength="24" placeholder="Type a cue word" style="flex:1"><button class="tag" id="cue-add" type="button" style="min-height:48px">Add</button></div>
+      <div class="row" id="cues" style="margin-top:10px"></div>
+    </div>
+    <h2>Ball work drills</h2>
+    <p class="notice" id="drill-note">Only the drills in your Ball_Mastery_Library tab, exactly as written. Add a "Clip" column with a link to show a video.</p>
+    <div id="drills"></div>
+  </section>
+
+  <section id="view-timer" hidden>
+    <div class="card" style="text-align:center">
+      <p class="notice" id="t-what">Intervals</p>
+      <div id="t-phase" style="font:700 22px 'Space Grotesk',sans-serif;margin-top:8px">Ready</div>
+      <div id="t-clock" style="font:700 88px/1 'Space Grotesk',sans-serif;margin:18px 0;font-variant-numeric:tabular-nums">0:00</div>
+      <div id="t-rep" class="notice">-</div>
+      <div id="t-cue" style="font:700 26px 'Space Grotesk',sans-serif;color:var(--accent);min-height:36px;margin-top:10px"></div>
+      <button class="big" id="t-go" type="button">Start</button>
+      <div class="row" style="justify-content:center;margin-top:10px"><button class="tag" id="t-reset" type="button" style="min-height:48px">Reset</button><button class="tag" id="t-close" type="button" style="min-height:48px">Back to today</button></div>
+      <p class="notice" style="margin-top:14px">Beeps at each change, 3-2-1 before the end. Keep the screen on.</p>
+    </div>
+  </section>
+
+  <section id="view-log" hidden>
+    <p class="notice" id="log-date"></p>
+    <div class="card">
+      <h1>Morning (once a day)</h1>
+      <p class="notice watchline" id="watch-line" hidden></p>
+      <label>Hours slept</label>
+      <div class="choices" data-field="sleepHours"></div>
+      <label>Sleep was</label>
+      <div class="choices" data-field="sleepQuality"></div>
+      <label>Soreness (0 none - 10 worst)</label>
+      <div class="choices" data-field="soreness"></div>
+      <div id="where-wrap" hidden>
+        <label>Where?</label>
+        <div class="choices wide" data-field="sorenessWhere"></div>
+      </div>
+      <p class="notice warnline" id="pain-note" hidden>Soreness 7 or more: mobility only today, and tell the team athletic trainer.</p>
+      <ul class="errs" id="m-errors"></ul>
+      <button class="big" id="m-send" type="button">Save morning</button>
+      <p id="m-result" class="notice"></p>
+    </div>
+    <div class="card">
+      <h1>After a session</h1>
+      <div id="planned-wrap" hidden>
+        <label>From today's plan (tap to fill)</label>
+        <div id="planned" class="choices wide"></div>
+      </div>
+      <label>What did you do?</label>
+      <div class="choices wide" data-field="category"></div>
+      <div id="dist-wrap" hidden>
+        <label for="distanceM">Distance in 12 min (metres)</label>
+        <input id="distanceM" type="number" inputmode="numeric" min="800" max="5000" step="1" placeholder="e.g. 2600">
+      </div>
+      <label>How long (minutes)</label>
+      <div class="choices" data-field="minutes"></div>
+      <label>How hard was it?</label>
+      <div class="choices wide" data-field="rpe"></div>
+      <label>Touch on the ball today (optional)</label>
+      <div class="choices" data-field="ballConfidence"></div>
+      <ul class="errs" id="s-errors"></ul>
+      <button class="big" id="s-send" type="button">Save session</button>
+      <p id="s-result" class="notice"></p>
+    </div>
+  </section>
+</main>
+<nav>
+  <button id="tab-today" aria-selected="true">Today</button>
+  <button id="tab-week" aria-selected="false">Week</button>
+  <button id="tab-log" aria-selected="false">Log</button>
+  <button id="tab-more" aria-selected="false">Progress</button>
+</nav>
+
+<script>window.COACH_SAMPLE_PLAN = {"values":[["Section","Time","Title","Details","Source","Status"]]};</script>
 <script>
-  // Opened from the Home Screen icon: go straight to the coach app. In Safari: stay, so "Add to Home Screen" picks up this icon.
-  var standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search);
-  if (standalone) { document.getElementById('hint').textContent = 'Opening your coach...'; location.replace(document.getElementById('go').href); }
+// Pure display/validation logic for the Duet app. No DOM, no network.
+// The app NEVER computes training or nutrition numbers: it only parses the Today_Plan tab written by the
+// PC backend (docs/today-plan-format.md) and checks the 30-second log before it is appended to Daily Report.
+(function (root) {
+  'use strict';
+
+  var PLAN_HEADER = ['Section', 'Time', 'Title', 'Details', 'Source', 'Status'];
+  var SECTIONS = ['META', 'CHECK', 'WARNING', 'SESSION', 'EXERCISE', 'PREVENTION', 'MEAL', 'LOG'];
+  var TIMELINE = ['SESSION', 'EXERCISE', 'PREVENTION', 'MEAL'];
+
+  // Daily Report columns the log form is allowed to write (all exist in data/daily-report-2026-12-14.json).
+  // Computed columns (Session_Load, Three_Day_Cumulative, Seven_Day_Cumulative, Temporal_Delta, MD_Proximity)
+  // are left empty on purpose: the backend owns them.
+  var LOG_COLUMNS = ['Date', 'SleepHours', 'SleepQuality', 'RPE', 'WorkHours', 'Soreness', 'BallConfidence', 'WorkoutCategory', 'SessionDetails'];
+  var SLEEP_QUALITY = ['Good', 'Fair', 'Poor'];
+  var TIME_ZONE = 'America/New_York';
+
+  function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+
+  // "zone=GREEN; md=MD-3; week=2 (lighter)" -> { zone, md, week, lighter, raw }
+  function parseMeta(details) {
+    var out = { zone: '', md: '', week: null, lighter: false, raw: str(details) };
+    out.raw.split(';').forEach(function (part) {
+      var i = part.indexOf('=');
+      if (i < 0) return;
+      var k = part.slice(0, i).trim().toLowerCase();
+      var v = part.slice(i + 1).trim();
+      if (k === 'zone') out.zone = v.toUpperCase();
+      else if (k === 'md') out.md = v;
+      else if (k === 'week') {
+        var m = /^(\d+)\s*(\(lighter\))?$/i.exec(v);
+        if (m) { out.week = Number(m[1]); out.lighter = !!m[2]; } else out.week = null;
+      }
+    });
+    if (['GREEN', 'YELLOW', 'RED'].indexOf(out.zone) < 0) out.zone = 'UNKNOWN';
+    return out;
+  }
+
+  // "Carbs: x | Protein: y | Veg + fat: z" -> [{label:'Carbs', text:'x'}, ...]. Never drops a part.
+  function splitMealDetails(details) {
+    return str(details).split('|').map(function (p) { return p.trim(); }).filter(Boolean).map(function (p) {
+      var i = p.indexOf(':');
+      return i > 0 ? { label: p.slice(0, i).trim(), text: p.slice(i + 1).trim() } : { label: '', text: p };
+    });
+  }
+
+  // "4:00 PM-4:25 PM" or "10:30 AM" -> minutes after midnight of the start, or null. Display ordering only.
+  function startMinutes(time) {
+    var m = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(str(time));
+    if (!m) return null;
+    var h = Number(m[1]) % 12, min = Number(m[2]);
+    if (m[3] && m[3].toUpperCase() === 'PM') h += 12;
+    if (!m[3] && Number(m[1]) === 12) h = 12;
+    return h * 60 + min;
+  }
+
+  // Today's date in New York as YYYY-MM-DD.
+  function todayNY(date) {
+    var d = date || new Date();
+    var parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(d);
+    var get = function (t) { return parts.filter(function (p) { return p.type === t; })[0].value; };
+    return get('year') + '-' + get('month') + '-' + get('day');
+  }
+
+  function safeHttpsUrl(u) {
+    var s = str(u);
+    return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+  }
+
+  // rows: 2-D array as returned by the Sheets values API (header first).
+  // Returns a view model; problems are reported in `errors` (never guessed around).
+  function parsePlan(rows, opts) {
+    opts = opts || {};
+    var vm = { meta: null, checks: [], warnings: [], timeline: [], meals: [], logLink: '', errors: [], held: false };
+    if (!Array.isArray(rows) || rows.length === 0) { vm.errors.push('Today_Plan is empty. The coach has not written today\'s plan yet.'); return vm; }
+    var header = rows[0].map(str);
+    var bad = PLAN_HEADER.filter(function (h, i) { return header[i] !== h; });
+    if (bad.length) { vm.errors.push('Today_Plan header is not "' + PLAN_HEADER.join(' | ') + '". Ask the coach to rewrite the tab.'); return vm; }
+
+    var lastGroup = null, idx = 0;
+    rows.slice(1).forEach(function (r, n) {
+      var row = { section: str(r[0]).toUpperCase(), time: str(r[1]), title: str(r[2]), details: str(r[3]), source: str(r[4]), status: str(r[5]).toUpperCase(), line: n + 2 };
+      if (!row.section) return;
+      if (SECTIONS.indexOf(row.section) < 0) { vm.errors.push('Unknown section "' + row.section + '" on row ' + row.line + ' (not shown).'); return; }
+      if (row.section === 'META') {
+        if (vm.meta) { vm.errors.push('More than one META row (row ' + row.line + ' ignored).'); return; }
+        var m = parseMeta(row.details);
+        vm.meta = { date: row.time, weekday: row.title, zone: m.zone, md: m.md, week: m.week, lighter: m.lighter, status: row.status || 'OK' };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(vm.meta.date)) vm.errors.push('META date "' + vm.meta.date + '" is not YYYY-MM-DD.');
+        if (m.zone === 'UNKNOWN') vm.errors.push('META zone missing or not GREEN/YELLOW/RED.');
+        return;
+      }
+      if (row.section === 'CHECK') { vm.checks.push(row); return; }
+      if (row.section === 'WARNING') { vm.warnings.push(row); return; }
+      if (row.section === 'LOG') { vm.logLink = safeHttpsUrl(row.details); return; }
+
+      // Timeline items. EXERCISE rows, and untimed PREVENTION rows, nest under the latest group.
+      var nests = row.section === 'EXERCISE' || (row.section === 'PREVENTION' && !row.time && lastGroup);
+      if (nests) {
+        if (!lastGroup) { vm.errors.push('Exercise on row ' + row.line + ' has no session above it.'); return; }
+        lastGroup.children.push(row); return;
+      }
+      var item = { section: row.section, time: row.time, title: row.title, details: row.details, source: row.source, status: row.status, line: row.line, order: idx++, children: [] };
+      if (row.section === 'MEAL') { item.parts = splitMealDetails(row.details); vm.meals.push(item); lastGroup = null; }
+      else lastGroup = item;
+      vm.timeline.push(item);
+    });
+
+    if (!vm.meta) vm.errors.push('No META row: cannot tell which day this plan is for.');
+    vm.timeline.sort(function (a, b) {
+      var x = startMinutes(a.time), y = startMinutes(b.time);
+      if (x === null && y === null) return a.order - b.order;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return x - y || a.order - b.order;
+    });
+    vm.held = vm.checks.length > 0 || (vm.meta && vm.meta.status === 'HELD');
+    var today = opts.today;
+    vm.stale = !!(vm.meta && today && vm.meta.date !== today);
+    if (vm.stale) vm.errors.push('This plan is for ' + vm.meta.date + ', not today (' + today + '). The coach has not updated yet.');
+    return vm;
+  }
+
+  // Display order for the alert area: CHECK rows (red) always before warnings.
+  function alertRows(vm) {
+    return vm.checks.map(function (r) { return { kind: 'CHECK', row: r }; })
+      .concat(vm.warnings.map(function (r) { return { kind: 'WARNING', row: r }; }));
+  }
+
+  function num(v) { var s = str(v); if (s === '') return null; var n = Number(s); return isFinite(n) ? n : NaN; }
+
+  // input: raw form values (strings). Returns { ok, errors[], row } where row keys are Daily Report columns.
+  function validateLog(input, opts) {
+    input = input || {}; opts = opts || {};
+    var errors = [];
+    var date = opts.date || todayNY(opts.now);
+    var sleep = num(input.sleepHours), rpe = num(input.rpe), hours = num(input.hoursTrained);
+    var sore = num(input.soreness), ball = num(input.ballConfidence);
+    var quality = str(input.sleepQuality), where = str(input.sorenessWhere).replace(/\s+/g, ' ');
+
+    if (sleep === null) errors.push('Sleep hours: required.');
+    else if (isNaN(sleep) || sleep < 0 || sleep > 16) errors.push('Sleep hours: 0 to 16.');
+    if (SLEEP_QUALITY.indexOf(quality) < 0) errors.push('Sleep quality: pick Good, Fair or Poor.');
+
+    var rest = !!input.restDay;
+    if (rest) { if (rpe !== null || (hours !== null && hours !== 0)) errors.push('Rest day: leave effort and hours empty.'); }
+    else {
+      if (rpe === null) errors.push('Effort (RPE): required, or tick Rest day.');
+      else if (isNaN(rpe) || rpe % 1 !== 0 || rpe < 1 || rpe > 10) errors.push('Effort (RPE): whole number 1 to 10.');
+      if (hours === null) errors.push('Hours trained: required, or tick Rest day.');
+      else if (isNaN(hours) || hours <= 0 || hours > 6) errors.push('Hours trained: more than 0, up to 6.');
+    }
+    if (sore === null) errors.push('Soreness: required (0 = none).');
+    else if (isNaN(sore) || sore % 1 !== 0 || sore < 0 || sore > 10) errors.push('Soreness: whole number 0 to 10.');
+    else if (sore > 0 && !where) errors.push('Soreness: say where (e.g. hamstring).');
+    if (where.length > 60) errors.push('Soreness place: 60 characters max.');
+    if (ball !== null && (isNaN(ball) || ball % 1 !== 0 || ball < 1 || ball > 10)) errors.push('Ball confidence: whole number 1 to 10.');
+
+    if (errors.length) return { ok: false, errors: errors, row: null };
+    // Soreness is stored like the existing sheet rows: "5/10 hamstring", or "0".
+    var row = {
+      Date: date,
+      SleepHours: String(sleep),
+      SleepQuality: quality,
+      RPE: rest ? '' : String(rpe),
+      WorkHours: rest ? '0' : String(hours),
+      Soreness: sore === 0 ? '0' : sore + '/10 ' + where,
+      BallConfidence: ball === null ? '' : String(ball)
+    };
+    return { ok: true, errors: [], row: row, painFlag: sore >= 7 };
+  }
+
+
+  // ---- Tap logging (Dec 15): two small rows instead of one long form. Daily Report is one row per session;
+  // sleep goes under the wake-up date. The engine reads sleep from any of today's rows (firstNumIn) and
+  // counts sessions from rows with RPE / WorkHours / WorkoutCategory.
+  // Category names are chosen so the engine's word rules match: /interval/, /retest|cooper/, /leg|lower/.
+  var CATEGORIES = ['Team practice', 'Match', 'Intervals', 'Tempo run', 'Gym - legs', 'Gym - upper', 'Ball work', 'Recovery', 'Retest - Cooper 12 min'];
+  var SLEEP_CHOICES = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10];
+  var MINUTE_CHOICES = [15, 20, 25, 30, 45, 60, 75, 90, 105, 120];
+  var BODY_PARTS = ['Hamstring', 'Groin', 'Quad', 'Calf', 'Ankle', 'Knee', 'Hip', 'Back', 'Shoulder', 'Other'];
+
+  function morningLog(input, opts) {
+    input = input || {}; opts = opts || {};
+    var errors = [];
+    var sleep = num(input.sleepHours), sore = num(input.soreness), quality = str(input.sleepQuality), where = str(input.sorenessWhere);
+    if (sleep === null) errors.push('Tap how many hours you slept.');
+    else if (isNaN(sleep) || sleep < 0 || sleep > 16) errors.push('Sleep hours: 0 to 16.');
+    if (SLEEP_QUALITY.indexOf(quality) < 0) errors.push('Tap Good, Fair or Poor.');
+    if (sore === null) errors.push('Tap soreness (0 = none).');
+    else if (isNaN(sore) || sore % 1 !== 0 || sore < 0 || sore > 10) errors.push('Soreness: whole number 0 to 10.');
+    else if (sore > 0 && !where) errors.push('Tap where it is sore.');
+    if (where.length > 60) errors.push('Soreness place: 60 characters max.');
+    if (errors.length) return { ok: false, errors: errors, row: null };
+    return { ok: true, errors: [], painFlag: sore >= 7, row: {
+      Date: opts.date || todayNY(opts.now), SleepHours: String(sleep), SleepQuality: quality,
+      Soreness: sore === 0 ? '0' : sore + '/10 ' + where.toLowerCase() } };
+  }
+
+  function sessionLog(input, opts) {
+    input = input || {}; opts = opts || {};
+    var errors = [];
+    var cat = str(input.category), mins = num(input.minutes), rpe = num(input.rpe), ball = num(input.ballConfidence), dist = num(input.distanceM);
+    if (CATEGORIES.indexOf(cat) < 0) errors.push('Tap what you did.');
+    if (mins === null) errors.push('Tap how long.');
+    else if (isNaN(mins) || mins <= 0 || mins > 360) errors.push('Minutes: more than 0, up to 360.');
+    if (rpe === null) errors.push('Tap how hard it was.');
+    else if (isNaN(rpe) || rpe % 1 !== 0 || rpe < 1 || rpe > 10) errors.push('Effort (RPE): whole number 1 to 10.');
+    if (ball !== null && (isNaN(ball) || ball % 1 !== 0 || ball < 1 || ball > 10)) errors.push('Ball confidence: whole number 1 to 10.');
+    var isTest = /cooper/i.test(cat);
+    if (isTest && dist === null) errors.push('Type the distance you ran in 12 min (metres).');
+    else if (isTest && (isNaN(dist) || dist < 800 || dist > 5000 || dist % 1 !== 0)) errors.push('Distance: whole metres, 800 to 5000.');
+    if (errors.length) return { ok: false, errors: errors, row: null };
+    var row = { Date: opts.date || todayNY(opts.now), WorkoutCategory: cat, WorkHours: String(Math.round(mins / 60 * 100) / 100), RPE: String(rpe) };
+    if (ball !== null) row.BallConfidence = String(ball);
+    if (isTest) row.SessionDetails = 'Cooper 12-min: ' + dist + ' m';
+    return { ok: true, errors: [], row: row };
+  }
+
+  // Today's planned sessions -> one-tap "Did it" suggestions (category + planned minutes). Display help only:
+  // the athlete still taps the effort, and can change anything before saving.
+  function plannedSessions(vm) {
+    var out = [];
+    ((vm && vm.timeline) || []).forEach(function (it) {
+      if (it.section !== 'SESSION') return;
+      var t = (it.title + ' ' + it.details).toLowerCase(), cat = null;
+      if (/retest|12-min|cooper/.test(t)) cat = 'Retest - Cooper 12 min';
+      else if (/interval/.test(t)) cat = 'Intervals';
+      else if (/tempo/.test(t)) cat = 'Tempo run';
+      else if (/recovery|mobility/.test(t)) cat = 'Recovery';
+      else if (/gym/.test(t) && /lower|leg/.test(t)) cat = 'Gym - legs';
+      else if (/gym/.test(t)) cat = 'Gym - upper';
+      else if (/ball/.test(t)) cat = 'Ball work';
+      if (!cat) return;
+      var parts = str(it.time).split('-'), a = startMinutes(parts[0]), b = parts[1] ? startMinutes(parts[1]) : null;
+      out.push({ title: it.title, time: it.time, category: cat, minutes: (a !== null && b !== null && b > a) ? b - a : null });
+    });
+    return out;
+  }
+
+
+  // Plain-words effort (Foster 2001 session-RPE, CR-10 descriptors). The word is shown; the number is stored in RPE.
+  var EFFORT_WORDS = [[1, 'Very easy'], [2, 'Easy'], [3, 'Moderate'], [4, 'Somewhat hard'], [5, 'Hard'], [7, 'Very hard'], [10, 'All-out']];
+  var BALL_WORDS = [[3, 'Shaky'], [5, 'OK'], [7, 'Good'], [9, 'Sharp']];
+
+  // Week view: Google Calendar events -> 7 days. Display only. [MATCH?] is unconfirmed and ignored (docs/calendar.md).
+  var PREFIX_KIND = [['[MATCH?]', null], ['[MATCH]', 'match'], ['[TRAVEL]', 'match'], ['[TEAM]', 'team'], ['[CLASS]', 'class'], ['[COACH]', 'coach']];
+  function addDaysYmd(ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function hhmm(iso) { var m = /T(\d{2}):(\d{2})/.exec(iso || ''); if (!m) return ''; var h = Number(m[1]), ap = h >= 12 ? 'PM' : 'AM'; return ((h % 12) || 12) + ':' + m[2] + ' ' + ap; }
+  function groupWeek(events, todayYmd) {
+    var days = [];
+    for (var i = 0; i < 7; i++) { var y = addDaysYmd(todayYmd, i); days.push({ ymd: y, weekday: new Date(y + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }), items: [] }); }
+    (events || []).forEach(function (e) {
+      if (!e || e.status === 'cancelled') return;
+      var title = str(e.summary), kind = 'other';
+      for (var k = 0; k < PREFIX_KIND.length; k++) if (title.toUpperCase().indexOf(PREFIX_KIND[k][0]) === 0) { kind = PREFIX_KIND[k][1]; break; }
+      if (kind === null) return;
+      var st = (e.start && (e.start.dateTime || e.start.date)) || '', en = (e.end && (e.end.dateTime || e.end.date)) || '';
+      var day = days.filter(function (d) { return d.ymd === st.slice(0, 10); })[0];
+      if (!day) return;
+      day.items.push({ title: title, kind: kind, allDay: !(e.start && e.start.dateTime), time: e.start && e.start.dateTime ? hhmm(st) + (en ? '-' + hhmm(en) : '') : 'All day', sort: st });
+    });
+    days.forEach(function (d) { d.items.sort(function (a, b) { return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; }); });
+    return days;
+  }
+
+  // Map a row object onto the live Daily Report header. Refuses unknown or computed columns.
+  function toRowArray(header, row) {
+    var h = (header || []).map(str);
+    Object.keys(row).forEach(function (k) {
+      if (LOG_COLUMNS.indexOf(k) < 0) throw new Error('Column "' + k + '" may not be written by the app.');
+      if (h.indexOf(k) < 0) throw new Error('Column "' + k + '" is not in the Daily Report header.');
+    });
+    if (h.indexOf('Date') !== 0) throw new Error('Daily Report header must start with "Date".');
+    var last = 0;
+    h.forEach(function (c, i) { if (Object.prototype.hasOwnProperty.call(row, c)) last = i; });
+    return h.slice(0, last + 1).map(function (c) { return Object.prototype.hasOwnProperty.call(row, c) ? row[c] : ''; });
+  }
+
+  var api = {
+    PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
+    parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
+    safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, validateLog: validateLog, toRowArray: toRowArray,
+    CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS,
+    morningLog: morningLog, sessionLog: sessionLog, plannedSessions: plannedSessions,
+    EFFORT_WORDS: EFFORT_WORDS, BALL_WORDS: BALL_WORDS, groupWeek: groupWeek, addDaysYmd: addDaysYmd
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachLogic = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+// Data access for the Duet app. Two modes:
+//  - "live": inside a published claude.ai artifact that declared the `mcp` capability, calls the athlete's
+//    Google Sheets connector through `claude.use("mcp")` (verified runtime API, contract 0.2.110).
+//  - "sample": anywhere else (file opened in a browser, tests, connector missing). Reads the embedded
+//    sample plan and keeps logged rows in memory only. Nothing is written to the real sheet.
+// No keys live here: connector calls run with the viewer's own claude.ai sign-in.
+(function (root) {
+  'use strict';
+
+  var CONFIG = {
+    // From .env.example (the sheet ID is not a secret; access is controlled by Google sign-in).
+    spreadsheetId: '',
+    // Connector display name as shown in claude.ai Settings > Connectors. UNVERIFIED for the athlete's account:
+    // the built-in Google Sheets connector is expected to be "Google Sheets"; Google's own remote MCP
+    // server, if added as a custom connector, is named "Sheets" in Google's guide. Change only this line.
+    server: 'Google Sheets',
+    planRange: 'Today_Plan!A1:F200',
+    reportHeaderRange: "'Daily Report'!A1:Z1",
+    reportAppendRange: "'Daily Report'!A1",
+    calendarServer: 'Google Calendar',
+    watchRange: 'Watch_Data!A1:D400',
+    connectWaitMs: 10000
+  };
+
+  var Logic = (typeof module !== 'undefined' && module.exports) ? require('./logic.js') : root.CoachLogic;
+  var mockRows = [];         // rows "appended" in sample mode
+  var mcpPromise = null;
+
+  // Resolves the mcp namespace or null. window.claude only promises `use`; null can take 60 s+, so cap it.
+  function getMcp() {
+    if (mcpPromise) return mcpPromise;
+    // Public site (no claude.ai): Google directly with the viewer's own sign-in (google-direct.js).
+    if (root.CoachGoogle) { mcpPromise = root.CoachGoogle.ready(); return mcpPromise; }
+    var c = (typeof window !== 'undefined') ? window.claude : undefined;
+    if (!c || typeof c.use !== 'function') { mcpPromise = Promise.resolve(null); return mcpPromise; }
+    mcpPromise = Promise.race([
+      c.use('mcp').catch(function () { return null; }),
+      new Promise(function (res) { setTimeout(function () { res(null); }, CONFIG.connectWaitMs); })
+    ]);
+    return mcpPromise;
+  }
+
+  // Plain-English message per error code (branch on code, never on message text).
+  function explain(err) {
+    var code = err && err.code;
+    var s = CONFIG.server;
+    switch (code) {
+      case 'needs_reauth': return s + ' sign-in expired. Reconnect it in claude.ai Settings > Connectors, then reload.';
+      case 'server_not_connected': return s + ' isn\'t connected. Add it in claude.ai Settings > Connectors, then reload.';
+      case 'selection_required': return 'You have two ' + s + ' connectors. Pick one when Claude asks, then reload.';
+      case 'approval_required': case 'consent_required': return 'The app needs your OK to use ' + s + '. Tap the button again and choose Allow.';
+      case 'not_in_manifest': return 'This app is not allowed to use ' + s + ' (it was turned off for this page).';
+      case 'blocked_by_policy': return 'That ' + s + ' action is not available here.';
+      case 'server_unavailable': case 'upstream_error': return s + ' did not answer. Try again in a minute.';
+      case 'tool_error': return s + ' said: ' + String((err && err.message) || 'error').slice(0, 200);
+      case 'not_granted': case 'capability_disabled': case 'capability_removed': case 'held_export':
+        return 'Live sheet is not available in this view. Showing the sample plan.';
+      default: return 'Could not reach the sheet (' + (code || 'unknown') + ').';
+    }
+  }
+
+  function valuesOf(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (payload && Array.isArray(payload.values)) return payload.values;
+    if (payload && payload.valueRange && Array.isArray(payload.valueRange.values)) return payload.valueRange.values;
+    return null;
+  }
+
+  function sampleValues() {
+    if (typeof module !== 'undefined' && module.exports) return require('./sample-today-plan.json').values;
+    return (root.COACH_SAMPLE_PLAN && root.COACH_SAMPLE_PLAN.values) || [];
+  }
+
+  // -> { mode: 'live'|'sample', rows, notice }
+  function readTodayPlan() {
+    return getMcp().then(function (mcp) {
+      if (!mcp) return { mode: 'sample', rows: sampleValues(), notice: 'Sample plan (not connected to your sheet).' };
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: CONFIG.planRange }, { cache: false })
+        .then(function (res) {
+          var v = valuesOf(res && res.payload);
+          if (!v) throw { code: 'tool_error', message: 'Unexpected answer shape from get_values.' };
+          return { mode: 'live', rows: v, notice: '' };
+        })
+        .catch(function (err) {
+          // Never show sample data as if it were the real plan: return no rows plus the reason.
+          return { mode: 'error', rows: [], notice: explain(err), code: err && err.code };
+        });
+    });
+  }
+
+  // row: object from Logic.validateLog().row. Appends exactly ONE row. Never retried automatically
+  // (a failed write may still have happened); the UI asks the athlete to check the sheet before re-sending.
+  function appendDailyReport(row) {
+    return getMcp().then(function (mcp) {
+      if (!mcp) {
+        var header = require_header_snapshot();
+        var arr = Logic.toRowArray(header, row);
+        mockRows.push(arr);
+        return { mode: 'sample', ok: true, values: arr, notice: 'Sample mode: saved on this screen only, NOT in your sheet.' };
+      }
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: CONFIG.reportHeaderRange }, { cache: false })
+        .then(function (res) {
+          var v = valuesOf(res && res.payload);
+          if (!v || !v[0]) throw { code: 'tool_error', message: 'Could not read the Daily Report header.' };
+          var arr = Logic.toRowArray(v[0], row);
+          // Send plain numbers as numbers so sheet formulas (load = RPE x hours) can use them, whatever input mode the connector uses.
+          var cells = arr.map(function (x, i) { return (v[0][i] !== 'Date' && /^-?\d+(\.\d+)?$/.test(x)) ? Number(x) : x; });
+          return mcp.callTool(CONFIG.server, 'append_values', { spreadsheetId: CONFIG.spreadsheetId, range: CONFIG.reportAppendRange, values: [cells] }, { cache: false })
+            .then(function () { return { mode: 'live', ok: true, values: arr, notice: 'Saved to Daily Report.' }; });
+        })
+        .catch(function (err) {
+          var unsure = err && (err.code === 'server_unavailable' || err.code === 'upstream_error' || err.code === 'cancelled');
+          return { mode: 'live', ok: false, notice: explain(err) + (unsure ? ' It may have saved: check Daily Report before sending again.' : ''), code: err && err.code };
+        });
+    });
+  }
+
+
+  // Next 7 days of the athlete's primary calendar, via his Google Calendar connector. -> { mode, events, notice }
+  function readWeek(todayYmd) {
+    return getMcp().then(function (mcp) {
+      if (!mcp) return { mode: 'sample', events: [], notice: 'Week view needs your Google Calendar (open this page in Claude).' };
+      var all = [];
+      function page(token, n) {
+        var input = { startTime: todayYmd + 'T00:00:00', endTime: Logic.addDaysYmd(todayYmd, 7) + 'T00:00:00', orderBy: 'startTime', pageSize: 250 };
+        if (token) input.pageToken = token;
+        return mcp.callTool(CONFIG.calendarServer, 'list_events', input, { cache: false }).then(function (res) {
+          var p = (res && res.payload) || {};
+          all = all.concat(Array.isArray(p.events) ? p.events : (Array.isArray(p.items) ? p.items : []));
+          return (p.nextPageToken && n < 4) ? page(p.nextPageToken, n + 1) : { mode: 'live', events: all, notice: '' };
+        });
+      }
+      return page(null, 1).catch(function (err) {
+        var e = explain(err).split(CONFIG.server).join(CONFIG.calendarServer);
+        return { mode: 'error', events: [], notice: e };
+      });
+    });
+  }
+
+
+  // Today's Apple Watch reading from the Watch_Data tab (free Shortcut -> Google Form). -> { mode, watch|null, notice }
+  function readWatchToday(todayYmd) {
+    var W = (typeof module !== 'undefined' && module.exports) ? require('../../src/watch/parse.js') : root.CoachWatch;
+    return getMcp().then(function (mcp) {
+      if (!mcp || !W) return { mode: 'sample', watch: null, notice: '' };
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: CONFIG.watchRange }, { cache: false })
+        .then(function (res) {
+          var v = valuesOf(res && res.payload) || [];
+          if (v.length < 2) return { mode: 'live', watch: null, notice: '' };
+          var h = v[0].map(function (x) { return String(x).trim(); });
+          var rows = v.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] === undefined ? '' : r[i]; }); return o; });
+          return { mode: 'live', watch: W.watchForDate(rows, todayYmd), notice: '' };
+        })
+        .catch(function (err) { return { mode: 'error', watch: null, notice: err && err.code === 'tool_error' ? 'No Watch_Data tab yet.' : explain(err) }; });
+    });
+  }
+
+
+  // Generic read of a tab range -> { mode, values, notice }. Display data only.
+  function readRange(range) {
+    return getMcp().then(function (mcp) {
+      if (!mcp) return { mode: 'sample', values: [], notice: 'Open this page in Claude to see your sheet.' };
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: range }, { cache: false })
+        .then(function (res) { return { mode: 'live', values: valuesOf(res && res.payload) || [], notice: '' }; })
+        .catch(function (err) { return { mode: 'error', values: [], notice: explain(err) }; });
+    });
+  }
+  function readDaily() { return readRange("'Daily Report'!A1:Z3000"); }
+  function readDrills() { return readRange('Ball_Mastery_Library!A1:Z300'); }
+
+  // Header used in sample mode: the real Daily Report header snapshot (data/daily-report-2026-12-14.json).
+  var HEADER_SNAPSHOT = ['Date', 'HRV', 'Resting HR', 'SleepHours', 'Duration', 'Calories', 'RPE', 'Soreness', 'WorkHours',
+    'WorkoutCategory', 'SessionProtocol', 'SessionDetails', 'SleepQuality', 'MD_Proximity', 'Session_Load',
+    'Three_Day_Cumulative', 'Seven_Day_Cumulative', 'Temporal_Delta', 'BallConfidence'];
+  function require_header_snapshot() { return HEADER_SNAPSHOT.slice(); }
+
+  var api = {
+    CONFIG: CONFIG, HEADER_SNAPSHOT: HEADER_SNAPSHOT, readTodayPlan: readTodayPlan, readWeek: readWeek, readWatchToday: readWatchToday, readDaily: readDaily, readDrills: readDrills, appendDailyReport: appendDailyReport,
+    explain: explain, valuesOf: valuesOf,
+    _mockRows: function () { return mockRows.slice(); },
+    _reset: function () { mockRows = []; mcpPromise = null; }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SheetAdapter = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+// Standalone mode (public coach-app site): talk to Google directly with the viewer's own Google sign-in.
+// Same callTool(server, tool, input) shape the claude.ai connector gives, so sheet-adapter.js is unchanged.
+// Nothing secret lives here: the OAuth client ID and the sheet ID are typed once on this phone and kept in
+// localStorage; the access token is short-lived (1 h) and also stays on this phone.
+(function (root) {
+  'use strict';
+  var KEY = 'coach.google', TOK = 'coach.token';
+  var SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/calendar.readonly';
+  var TZ = 'America/New_York';
+  var ls = root.localStorage;
+  function get(k) { try { return JSON.parse(ls.getItem(k) || 'null'); } catch (e) { return null; } }
+  function put(k, v) { ls.setItem(k, JSON.stringify(v)); }
+  function settings() { return get(KEY) || {}; }
+  function sheetIdFrom(text) { var m = String(text || '').match(/\/d\/([a-zA-Z0-9_-]{20,})/); return m ? m[1] : (/^[a-zA-Z0-9_-]{20,}$/.test(String(text || '').trim()) ? String(text).trim() : ''); }
+  function redirectUri() { return root.location.origin + root.location.pathname; }
+
+  // 1. One-time setup link: #setup=<clientId>~<sheetId> (the hash never reaches any server).
+  (function () {
+    var m = /[#&]setup=([^&]+)/.exec(root.location.hash || '');
+    if (!m) return;
+    var parts = decodeURIComponent(m[1]).split('~');
+    if (parts[0] && sheetIdFrom(parts[1])) put(KEY, { clientId: parts[0].trim(), sheetId: sheetIdFrom(parts[1]) });
+    root.history.replaceState(null, '', redirectUri());
+  })();
+  // 2. Coming back from Google sign-in: #access_token=...&expires_in=...
+  (function () {
+    var h = (root.location.hash || '').replace(/^#/, ''); if (!/access_token=|error=/.test(h)) return;
+    var p = {}; h.split('&').forEach(function (kv) { var i = kv.indexOf('='); p[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1)); });
+    if (p.access_token) put(TOK, { token: p.access_token, exp: Date.now() + (Number(p.expires_in) || 3600) * 1000 - 60000 });
+    else root.sessionStorage.setItem('coach.silentFailed', '1');
+    root.history.replaceState(null, '', redirectUri());
+  })();
+
+  function token() { var t = get(TOK); return t && t.exp > Date.now() ? t.token : null; }
+  function signIn(silent) {
+    var s = settings(); if (!s.clientId) return;
+    var q = { client_id: s.clientId, redirect_uri: redirectUri(), response_type: 'token', scope: SCOPES, include_granted_scopes: 'true' };
+    if (silent) q.prompt = 'none';
+    root.location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&');
+  }
+
+  // NY offset for a date, e.g. "-05:00" (Calendar needs RFC 3339 with an offset).
+  function nyOffset(ymd) {
+    var d = new Date(ymd + 'T12:00:00Z');
+    var p = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' }).formatToParts(d).filter(function (x) { return x.type === 'timeZoneName'; })[0];
+    var m = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(p ? p.value : ''); if (!m) return '-05:00';
+    return m[1] + ('0' + m[2]).slice(-2) + ':' + (m[3] || '00');
+  }
+  function withOffset(t) { return /[zZ]|[+-]\d\d:\d\d$/.test(t) ? t : t + nyOffset(t.slice(0, 10)); }
+
+  function api(url, opts) {
+    var t = token(); if (!t) return Promise.reject({ code: 'needs_reauth' });
+    opts = opts || {}; opts.headers = Object.assign({ Authorization: 'Bearer ' + t }, opts.headers || {});
+    return fetch(url, opts).then(function (r) {
+      if (r.status === 401) { ls.removeItem(TOK); showGate(); throw { code: 'needs_reauth' }; }
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw { code: r.status >= 500 ? 'upstream_error' : 'tool_error', message: (j.error && j.error.message) || ('HTTP ' + r.status) };
+        return j;
+      });
+    }, function () { throw { code: 'server_unavailable' }; });
+  }
+  var SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets/';
+  var shim = {
+    callTool: function (server, tool, input) {
+      input = input || {};
+      if (tool === 'get_values') return api(SHEETS + encodeURIComponent(input.spreadsheetId) + '/values/' + encodeURIComponent(input.range))
+        .then(function (j) { return { payload: { values: j.values || [] } }; });
+      if (tool === 'append_values') return api(SHEETS + encodeURIComponent(input.spreadsheetId) + '/values/' + encodeURIComponent(input.range) + ':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
+        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ values: input.values }) })
+        .then(function (j) { return { payload: j }; });
+      if (tool === 'list_events') {
+        var q = { timeMin: withOffset(input.startTime), timeMax: withOffset(input.endTime), singleEvents: 'true', orderBy: 'startTime', maxResults: String(input.pageSize || 250), timeZone: TZ };
+        if (input.pageToken) q.pageToken = input.pageToken;
+        return api('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&'))
+          .then(function (j) { return { payload: { items: j.items || [], nextPageToken: j.nextPageToken } }; });
+      }
+      return Promise.reject({ code: 'blocked_by_policy' });
+    }
+  };
+
+  // Full-screen gate: setup (client ID + sheet link) or "Sign in with Google".
+  function showGate() {
+    var doc = root.document; if (!doc || !doc.body) return;
+    var old = doc.getElementById('coach-gate'); if (old) old.remove();
+    var s = settings(); var g = doc.createElement('div'); g.id = 'coach-gate';
+    g.setAttribute('style', 'position:fixed;inset:0;z-index:99;background:#0D1712;color:#EEF5EF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;font-family:Inter,system-ui,sans-serif');
+    var logo = '<svg width="96" height="96" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var btn = 'background:#C8F135;color:#0D1712;border:0;border-radius:14px;padding:14px 26px;font-weight:700;font-size:17px';
+    var inp = 'width:100%;max-width:340px;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2C4034;background:#1A2A21;color:#EEF5EF;font-size:15px';
+    if (!s.clientId || !s.sheetId) {
+      g.innerHTML = logo + '<h1 style="margin:0;font-family:Space Grotesk,sans-serif">Set up Coach</h1><p style="margin:0;color:#A9BDB0;max-width:340px">One time on this phone. Both stay on this phone only.</p>' +
+        '<input id="cg-client" placeholder="Google web client ID" style="' + inp + '" autocomplete="off"><input id="cg-sheet" placeholder="Link to your coach Google Sheet" style="' + inp + '" autocomplete="off">' +
+        '<button id="cg-save" style="' + btn + '">Save</button><p id="cg-err" style="margin:0;color:#FF5A5F"></p>';
+      doc.body.appendChild(g);
+      doc.getElementById('cg-save').onclick = function () {
+        var c = doc.getElementById('cg-client').value.trim(), sh = sheetIdFrom(doc.getElementById('cg-sheet').value);
+        if (!/\.apps\.googleusercontent\.com$/.test(c)) { doc.getElementById('cg-err').textContent = 'The client ID ends with .apps.googleusercontent.com'; return; }
+        if (!sh) { doc.getElementById('cg-err').textContent = 'Paste the link of your Google Sheet.'; return; }
+        put(KEY, { clientId: c, sheetId: sh }); signIn(false);
+      };
+      return;
+    }
+    g.innerHTML = logo + '<h1 style="margin:0;font-family:Space Grotesk,sans-serif">Coach</h1><p style="margin:0;color:#A9BDB0;max-width:320px">Sign in with Google to see today\'s plan and log.</p>' +
+      '<button id="cg-in" style="' + btn + '">Sign in with Google</button><button id="cg-reset" style="background:none;border:0;color:#A9BDB0;text-decoration:underline">Change setup</button>';
+    doc.body.appendChild(g);
+    doc.getElementById('cg-in').onclick = function () { signIn(false); };
+    doc.getElementById('cg-reset').onclick = function () { ls.removeItem(KEY); ls.removeItem(TOK); showGate(); };
+  }
+
+  var CoachGoogle = {
+    ready: function () { return Promise.resolve(token() ? shim : null); },
+    settings: settings, signIn: signIn, showGate: showGate, _shim: shim, _nyOffset: nyOffset, _sheetIdFrom: sheetIdFrom
+  };
+  root.CoachGoogle = CoachGoogle;
+  // Point the adapter at this phone's sheet.
+  if (root.SheetAdapter && settings().sheetId) root.SheetAdapter.CONFIG.spreadsheetId = settings().sheetId;
+  // No valid token: try a silent re-sign-in once per tab, otherwise show the gate.
+  var s0 = settings();
+  if (!token()) {
+    if (s0.clientId && s0.sheetId && get('coach.signedInOnce') && !root.sessionStorage.getItem('coach.silentFailed') && !root.sessionStorage.getItem('coach.silentTried')) {
+      root.sessionStorage.setItem('coach.silentTried', '1'); signIn(true);
+    } else root.addEventListener('DOMContentLoaded', showGate);
+  } else put('coach.signedInOnce', true);
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+(function () { var module = { exports: {} };
+// Apple Watch data sent by the athlete's free iPhone Shortcut (docs/apple-watch-shortcut.md) through a Google Form
+// into the Watch_Data tab. Pure functions, no network. Numbers come from here, never from an AI model.
+//
+// Sleep: one line per Health sample, "START | END | VALUE", START/END in ISO 8601 (Shortcuts "Format Date: ISO 8601").
+// Asleep = Core, Deep, REM, Asleep (Unspecified). Awake and In Bed do not count. Overlapping samples (phone + watch)
+// are merged so no minute counts twice. The night is filed under the date he woke up (CLAUDE.md: sleep under wake date):
+// samples that END between 12:00 the day before and 14:00 on the wake date, New York time.
+'use strict';
+const TZ = 'America/New_York';
+const ASLEEP_RE = /\b(core|deep|rem|asleep)\b/i;
+const NOT_ASLEEP_RE = /\b(awake|in ?bed)\b/i;
+
+function nyParts(ms) {
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false });
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return { ymd: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) % 24 };
+}
+function addDays(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+const isoMs = (s) => { const t = String(s || '').trim(); if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(t)) return NaN; return Date.parse(t); };
+
+// -> { hours (2 decimals) | null, samples, skipped }
+function sleepHours(text, wakeYmd) {
+  const iv = []; let skipped = 0;
+  String(text || '').split(/\r?\n/).forEach(line => {
+    if (!line.trim()) return;
+    const [a, b, v] = line.split('|').map(x => (x || '').trim());
+    const s = isoMs(a), e = isoMs(b);
+    if (!v || NOT_ASLEEP_RE.test(v) || !ASLEEP_RE.test(v)) return;
+    if (!isFinite(s) || !isFinite(e) || e <= s || e - s > 16 * 3600e3) { skipped++; return; }
+    const end = nyParts(e);
+    const inNight = (end.ymd === wakeYmd && end.hour < 14) || (end.ymd === addDays(wakeYmd, -1) && end.hour >= 12);
+    if (inNight) iv.push([s, e]);
+  });
+  if (!iv.length) return { hours: null, samples: 0, skipped };
+  iv.sort((x, y) => x[0] - y[0]);
+  let total = 0, [cs, ce] = iv[0];
+  for (const [s, e] of iv.slice(1)) { if (s <= ce) ce = Math.max(ce, e); else { total += ce - cs; cs = s; ce = e; } }
+  total += ce - cs;
+  return { hours: Math.round(total / 36e5 * 100) / 100, samples: iv.length, skipped };
+}
+
+// A single number sent as text ("54", "54 bpm", "48.2 ms"). -> number | null
+function firstNumber(v) { const m = /-?\d+(\.\d+)?/.exec(String(v === undefined || v === null ? '' : v)); return m ? Number(m[0]) : null; }
+
+// Watch_Data rows (objects keyed by the form's questions) -> the latest reading for the wake date.
+// Columns: Timestamp (form), Sleep, Resting HR, HRV. A row counts for the date its Timestamp falls on (New York).
+function watchForDate(rows, wakeYmd) {
+  const day = (rows || []).filter(r => {
+    const ts = String(r.Timestamp || '').trim();
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(ts);   // Sheets' form timestamp M/D/YYYY, already New York time
+    if (m) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` === wakeYmd;
+    if (/^\d{4}-\d{2}-\d{2}T/.test(ts)) { const t = Date.parse(ts); return isFinite(t) && nyParts(t).ymd === wakeYmd; }
+    return ts.slice(0, 10) === wakeYmd;
+  });
+  if (!day.length) return null;
+  const r = day[day.length - 1];   // last run of the day has the most complete night
+  const sl = sleepHours(r.Sleep, wakeYmd);
+  return { sleepHours: sl.hours, restingHr: firstNumber(r['Resting HR']), hrv: firstNumber(r.HRV), samples: sl.samples, skipped: sl.skipped };
+}
+
+// Fill today's sleep from the Watch only when the athlete did not type it (typed wins). Returns new todayRows + a note.
+function mergeWatchIntoToday(todayRows, watch, wakeYmd) {
+  const typed = (todayRows || []).some(r => String(r.SleepHours || '').trim() !== '');
+  if (!watch || watch.sleepHours === null) return { rows: todayRows || [], note: typed ? '' : 'No sleep from the Watch or the log for ' + wakeYmd + '.' };
+  if (typed) return { rows: todayRows, note: '' };
+  const row = { Date: wakeYmd, SleepHours: String(watch.sleepHours), Source: 'Apple Watch' };
+  if (watch.restingHr !== null) row['Resting HR'] = String(watch.restingHr);
+  if (watch.hrv !== null) row.HRV = String(watch.hrv);
+  return { rows: [row].concat(todayRows || []), note: 'Sleep ' + watch.sleepHours + ' h from your Apple Watch.' };
+}
+
+module.exports = { sleepHours, watchForDate, mergeWatchIntoToday, firstNumber };
+
+window.CoachWatch = module.exports; })();
+</script>
+<script>
+// Pure logic for the extra screens (timer, progress, streak, drills, "why this?"). No DOM, no network, no AI.
+// Every number shown comes from the athlete's sheet, the Today_Plan written by the tested backend, or research/library.csv.
+(function (root) {
+  'use strict';
+  function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+  function num(v) { var s = str(v); if (s === '') return null; var n = Number(s); return isFinite(n) ? n : null; }
+  function normDate(v) { var s = str(v), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? m[3] + '-' + (m[1].length < 2 ? '0' : '') + m[1] + '-' + (m[2].length < 2 ? '0' : '') + m[2] : s.slice(0, 10); }
+  function addDays(ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+
+  // Sheet values (header row first) -> objects.
+  function toObjects(values) {
+    if (!values || values.length < 1) return [];
+    var h = values[0].map(str);
+    return values.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] === undefined ? '' : r[i]; }); return o; });
+  }
+
+  // "... 4 x 240 s work / 180 s rest ..." (Today_Plan SESSION details) -> { reps, work_s, rest_s } or null. Never guessed.
+  function parseIntervals(details) {
+    var m = /(\d+)\s*x\s*(\d+)\s*s\s*work\s*\/\s*(\d+)\s*s\s*rest/i.exec(str(details));
+    if (!m) return null;
+    var r = { reps: Number(m[1]), work_s: Number(m[2]), rest_s: Number(m[3]) };
+    return (r.reps >= 1 && r.reps <= 12 && r.work_s > 0 && r.work_s <= 1800 && r.rest_s >= 0 && r.rest_s <= 900) ? r : null;
+  }
+  // Timer steps: WORK, REST, WORK ... (no rest after the last rep).
+  function timerSteps(p) {
+    var out = [];
+    for (var i = 1; i <= p.reps; i++) { out.push({ kind: 'WORK', rep: i, seconds: p.work_s }); if (i < p.reps && p.rest_s > 0) out.push({ kind: 'REST', rep: i, seconds: p.rest_s }); }
+    return out;
+  }
+  function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+
+  // Days in a row with at least one Daily Report row, ending today (or yesterday if today has no row yet).
+  function streak(dailyRows, todayYmd) {
+    var days = {}; (dailyRows || []).forEach(function (r) { var d = normDate(r.Date); if (d && Object.keys(r).some(function (k) { return k !== 'Date' && INPUT.indexOf(k) >= 0 && str(r[k]) !== ''; })) days[d] = true; });
+    var d = days[todayYmd] ? todayYmd : addDays(todayYmd, -1), n = 0;
+    while (days[d]) { n++; d = addDays(d, -1); }
+    return { days: n, loggedToday: !!days[todayYmd] };
+  }
+  var INPUT = ['SleepHours', 'SleepQuality', 'RPE', 'WorkHours', 'Soreness', 'WorkoutCategory', 'SessionDetails', 'BallConfidence'];
+
+  // Progress: 12-min run results (SessionDetails "Cooper 12-min: 2650 m"), 7-day sleep average, sessions in last 7 days.
+  function progress(dailyRows, todayYmd) {
+    var tests = [], sleep = [], sessions = 0, from = addDays(todayYmd, -6);
+    (dailyRows || []).forEach(function (r) {
+      var d = normDate(r.Date), m = /Cooper 12-min:\s*(\d+)\s*m/i.exec(str(r.SessionDetails));
+      if (m) tests.push({ date: d, metres: Number(m[1]) });
+      if (d >= from && d <= todayYmd) {
+        var sh = num(r.SleepHours); if (sh !== null) sleep.push(sh);
+        if (num(r.RPE) !== null || str(r.WorkoutCategory)) sessions++;
+      }
+    });
+    tests.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var avg = sleep.length ? Math.round(sleep.reduce(function (a, b) { return a + b; }, 0) / sleep.length * 10) / 10 : null;
+    var change = tests.length >= 2 ? tests[tests.length - 1].metres - tests[0].metres : null;
+    return { tests: tests, firstToLast: change, sleepAvg7: avg, sleepNights7: sleep.length, sessions7: sessions };
+  }
+
+  // Ball_Mastery_Library rows exactly as typed. A clip shows only if the row has an https link (column "Clip").
+  function drills(values) {
+    return toObjects(values).filter(function (r) { return str(r.ID) && str(r.Drill); }).map(function (r) {
+      var clip = str(r.Clip || r['Clip URL'] || r.Video);
+      return { id: str(r.ID), block: str(r.Block), level: str(r.Level), drill: str(r.Drill), how: str(r['How (sets × time/reps)']),
+        variation: str(r['Variation rule (change each set)']), minutes: str(r.Minutes), rpe: str(r['Target RPE']), use: str(r.Use),
+        clip: /^https:\/\//i.test(clip) ? clip : '' };
+    });
+  }
+
+  // "R01, R06" -> library rows (research/library.csv, embedded at build). Unknown ids are reported, not invented.
+  function whyThis(sourceText, library) {
+    var ids = (str(sourceText).match(/R\d{2}/g) || []), seen = {}, out = [], missing = [];
+    ids.forEach(function (id) { if (seen[id]) return; seen[id] = true; var row = (library || []).filter(function (r) { return r.id === id; })[0]; if (row) out.push(row); else missing.push(id); });
+    return { rows: out, missing: missing };
+  }
+
+  // Minimal CSV parser (quotes, commas, newlines in quotes) for research/library.csv at build time.
+  function parseCsv(text) {
+    var rows = [], row = [], f = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    return toObjects(rows.filter(function (r) { return r.some(function (x) { return x !== ''; }); }));
+  }
+
+  var api = { toObjects: toObjects, parseIntervals: parseIntervals, timerSteps: timerSteps, mmss: mmss, streak: streak, progress: progress, drills: drills, whyThis: whyThis, parseCsv: parseCsv, normDate: normDate, addDays: addDays };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachScreens = api;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+(function () { var module = { exports: {} };
+// WEEKLY REVIEW (Sunday summary). Pure function: Daily Report rows in, plain JSON out. No AI, no network, no clock.
+// Every number here is decided by fixed formulas; the AI writer (src/prompts/weekly-writer.md) only adds words.
+// Missing data is reported as missing (null / listed dates), never filled in.
+//
+// Usage: weeklyReview({ dailyRows, weekEndingYmd: '2026-10-11', config: { thresholds: {...} } })
+// dailyRows: objects with the Daily Report column names (Date, SleepHours, SleepQuality, RPE, WorkHours, Soreness,
+// WorkoutCategory, ...) as in data/daily-report-2026-12-14.json. Dates are the sheet's own dates (already New York dates).
+
+// ---- Thresholds (one line of why each). Override only through config.thresholds. ----
+const THRESHOLDS = {
+  LOAD_JUMP_PCT: 30,        // a weekly load jump > 30% is a common "too much, too soon" guard; hold load, don't add more
+  SHORT_SLEEP_HOURS: 6,     // same as the daily readiness rule: < 6 h bumps GREEN -> YELLOW
+  SHORT_SLEEP_NIGHTS: 2,    // two or more short/"Poor" nights in a week = sleep is the first thing to fix
+  SORENESS_HIGH: 7,         // CLAUDE.md fixed rule: soreness 7/10+ or real pain -> recover + see the athletic trainer
+  MIN_INTERVAL_SESSIONS: 2, // research/library.csv R01: aerobic intervals 2x/week
+  MISSING_DAYS_MAX: 2,      // with 3+ days unlogged the week can't be judged; ask for logs before adding work
+};
+const INTERVAL_RE = /interval|stamina|tempo/i;            // WorkoutCategory that counts as an interval/stamina session
+const PAIN_RE = /\bpain|injur|sprain|strain|swell/i;       // same pain words as src/guard.js and the readiness calculator
+const POOR_RE = /^poor$/i;                                 // SleepQuality "Poor" (as in the readiness calculator)
+const LOAD_PER_RPE_HOUR = 60;                              // Load = RPE x hours x 60 (CLAUDE.md)
+
+// ---- next_week_focus: fixed rule table, first match wins (safety first, then data, then progression). ----
+// Acute:chronic ratio is intentionally NOT computed: research/library.csv has no row for it, and training rules must
+// come from the library (CLAUDE.md). Add it only after a /storm brief adds a cited row.
+const FOCUS_RULES = [
+  { id: 'soreness',   focus: 'recover + see athletic trainer', when: (r, T) => r.soreness.high_days.length > 0,
+    why: (T) => `soreness ${T.SORENESS_HIGH}/10+ or pain on any day` },
+  { id: 'sleep',      focus: 'sleep first', when: (r, T) => r.sleep.short_nights >= T.SHORT_SLEEP_NIGHTS,
+    why: (T) => `${T.SHORT_SLEEP_NIGHTS}+ nights under ${T.SHORT_SLEEP_HOURS} h or "Poor"` },
+  { id: 'load_jump',  focus: 'hold load', when: (r, T) => r.load.week_over_week_pct !== null && r.load.week_over_week_pct > T.LOAD_JUMP_PCT,
+    why: (T) => `weekly load up more than ${T.LOAD_JUMP_PCT}% on the week before` },
+  { id: 'missing',    focus: 'log every day', when: (r, T) => r.missing.days_without_log.length > T.MISSING_DAYS_MAX,
+    why: (T) => `more than ${T.MISSING_DAYS_MAX} days with no log, so the week can't be judged` },
+  { id: 'stamina',    focus: 'stamina: 2 interval sessions', when: (r, T) => r.stamina.interval_sessions < T.MIN_INTERVAL_SESSIONS,
+    why: (T) => `fewer than ${T.MIN_INTERVAL_SESSIONS} interval/stamina sessions logged` },
+  { id: 'build',      focus: 'keep building', when: () => true, why: () => 'no flags' },
+];
+
+const str = (v) => (v === null || v === undefined) ? '' : String(v).trim();
+const num = (v) => { const s = str(v); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+const r1 = (x) => Math.round(x * 10) / 10;
+const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Calendar-date math on YYYY-MM-DD strings (UTC noon, so no DST edge can shift the day).
+const toDate = (ymd) => new Date(ymd + 'T12:00:00Z');
+const addDays = (ymd, n) => { const d = toDate(ymd); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const weekday = (ymd) => WD[toDate(ymd).getUTCDay()];
+function normDate(v) {
+  const s = str(v); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return null;
+}
+
+// A row counts as a log only if the athlete typed something (computed sheet columns like Session_Load don't count).
+const INPUT_COLS = ['SleepHours', 'SleepQuality', 'RPE', 'WorkHours', 'Soreness', 'WorkoutCategory', 'SessionProtocol', 'SessionDetails'];
+const isLog = (row) => INPUT_COLS.some(c => str(row[c]));
+const isSession = (row) => num(row.RPE) !== null || num(row.WorkHours) !== null || !!str(row.WorkoutCategory);
+
+function dayFacts(date, rows, T, warnings) {
+  const logs = rows.filter(isLog);
+  const sessions = logs.filter(isSession).map(row => {
+    const rpe = num(row.RPE), hours = num(row.WorkHours), category = str(row.WorkoutCategory) || null;
+    let load = null;
+    if (rpe !== null && hours !== null) load = r1(rpe * hours * LOAD_PER_RPE_HOUR);
+    else warnings.push(`${date}: a session is missing ${rpe === null ? 'RPE' : 'hours'}, so its load is not counted.`);
+    return { category, rpe, hours, load };
+  });
+  const complete = sessions.filter(s => s.load !== null);
+  const sleepRow = logs.find(row => num(row.SleepHours) !== null);
+  const qualRow = logs.find(row => str(row.SleepQuality));
+  const sleep_hours = sleepRow ? num(sleepRow.SleepHours) : null;
+  const sleep_quality = qualRow ? str(qualRow.SleepQuality) : null;
+  const soreness = [...new Set(logs.map(row => str(row.Soreness)).filter(Boolean))];
+  const scores = soreness.map(s => { const m = s.match(/(\d+(?:\.\d+)?)\s*\/\s*10/); return m ? Number(m[1]) : null; }).filter(x => x !== null);
+  const soreness_max = scores.length ? Math.max(...scores) : null;
+  return {
+    date, weekday: weekday(date), logged: logs.length > 0,
+    // Load: sum of complete sessions; 0 on a logged day with no session (rest); null when nothing was logged,
+    // or when every session that day is missing RPE or hours.
+    load: !logs.length ? null : sessions.length && !complete.length ? null : r1(complete.reduce((a, s) => a + s.load, 0)),
+    sessions: sessions.length,
+    interval_sessions: sessions.filter(s => s.category && INTERVAL_RE.test(s.category)).length,
+    sleep_hours, sleep_quality,
+    short_sleep: (sleep_hours !== null && sleep_hours < T.SHORT_SLEEP_HOURS) || (!!sleep_quality && POOR_RE.test(sleep_quality)),
+    soreness, soreness_max,
+    soreness_high: (soreness_max !== null && soreness_max >= T.SORENESS_HIGH) || soreness.some(s => PAIN_RE.test(s)),
+  };
+}
+
+function weekDays(byDate, endYmd, T, warnings) {
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = addDays(endYmd, -i); days.push(dayFacts(d, byDate.get(d) || [], T, warnings)); }
+  return days;
+}
+const weekTotal = (days) => { const k = days.filter(d => d.load !== null); return k.length ? r1(k.reduce((a, d) => a + d.load, 0)) : null; };
+
+function weeklyReview({ dailyRows = [], weekEndingYmd, config = {} } = {}) {
+  const T = { ...THRESHOLDS, ...((config && config.thresholds) || {}) };
+  const end = normDate(weekEndingYmd);
+  if (!end) throw new Error(`weekEndingYmd must be YYYY-MM-DD, got "${weekEndingYmd}"`);
+  if (toDate(end).getUTCDay() !== 0) throw new Error(`weekEndingYmd must be a Sunday, ${end} is a ${weekday(end)}`);
+  const data_warnings = [];
+  const byDate = new Map();
+  dailyRows.forEach((row, i) => {
+    const d = normDate(row && row.Date);
+    if (!d) { if (row && isLog(row)) data_warnings.push(`Row ${i + 1} has no readable date ("${str(row.Date)}"), so it is skipped.`); return; }
+    if (!byDate.has(d)) byDate.set(d, []); byDate.get(d).push(row);
+  });
+
+  const start = addDays(end, -6);
+  const days = weekDays(byDate, end, T, data_warnings);
+  const prevDays = weekDays(byDate, addDays(end, -7), T, []); // previous week's warnings belong to last week's review
+
+  const total = weekTotal(days);
+  const prevTotal = weekTotal(prevDays);
+  // Week-over-week %: null when the previous week has no load data, or its load was 0 (no base to compare to).
+  const wow = (prevTotal === null || prevTotal === 0 || total === null) ? null : r1((total - prevTotal) / prevTotal * 100);
+  const sleepNights = days.filter(d => d.sleep_hours !== null);
+
+  const review = {
+    week_start: start, week_end: end,
+    thresholds: T,
+    days,
+    load: {
+      formula: 'RPE x hours x 60, summed per day',
+      total,
+      per_day: Object.fromEntries(days.map(d => [d.date, d.load])),
+      days_with_load: days.filter(d => d.load !== null).length,
+      previous_week_total: prevTotal,
+      week_over_week_pct: wow,
+    },
+    sleep: {
+      average_hours: sleepNights.length ? r1(sleepNights.reduce((a, d) => a + d.sleep_hours, 0) / sleepNights.length) : null,
+      nights_logged: sleepNights.length,
+      nights_missing: days.filter(d => d.sleep_hours === null).map(d => d.date),
+      short_nights: days.filter(d => d.short_sleep).length,
+      short_night_dates: days.filter(d => d.short_sleep).map(d => d.date),
+    },
+    soreness: {
+      max: days.some(d => d.soreness_max !== null) ? Math.max(...days.filter(d => d.soreness_max !== null).map(d => d.soreness_max)) : null,
+      high_days: days.filter(d => d.soreness_high).map(d => d.date),
+    },
+    stamina: { interval_sessions: days.reduce((a, d) => a + d.interval_sessions, 0) },
+    missing: { days_without_log: days.filter(d => !d.logged).map(d => d.date) },
+    data_warnings,
+  };
+  const rule = FOCUS_RULES.find(x => x.when(review, T));
+  review.next_week_focus = rule.focus;
+  review.focus_rule = { id: rule.id, why: rule.why(T) };
+  return review;
+}
+
+module.exports = { weeklyReview, THRESHOLDS, FOCUS_RULES, addDays, weekday, normDate };
+
+window.CoachWeekly = module.exports; })();
+</script>
+<script>window.COACH_LIBRARY = [{"id":"R01","rule":"Aerobic intervals 4 x 4 min at 90-95% HRmax, 3 min jog recovery, 2x/week","finding":"VO2max 58.1 -> 64.3 ml/kg/min; match distance +20%; sprints +100%; ball involvements +24% (8 weeks)","population":"19 elite junior male soccer players, 18 y (9 training, 10 control)","brief":"Helgerud et al. Med Sci Sports Exerc 2001","url":"https://pubmed.ncbi.nlm.nih.gov/11689745/"},{"id":"R02","rule":"Heavy half squat 4 x 4 at maximal load, 2x/week, with aerobic intervals","finding":"1RM half squat 116 -> 176 kg (+51.7%); VO2max +8.6%; 10 m sprint -0.06 s; CMJ +3.0 cm (8 weeks)","population":"21 elite male first-league football players, 20-31 y","brief":"Helgerud Rodas Kemi Hoff. Int J Sports Med 2011","url":"https://eprints.gla.ac.uk/57291"},{"id":"R03","rule":"Nordic hamstring programme: 25 sessions in 13 weeks; 2 sets wk1-2, 3 sets from wk3; reps 5,6,6,6-8,8-10 then 10-9-8","finding":"Hamstring injuries 0.25 vs 0.8 per 1000 h; OR 0.282 (95% CI 0.11-0.72)","population":"579 Dutch male amateur soccer players, 18-40 y, cluster RCT","brief":"van der Horst et al. Am J Sports Med 2015 (thesis copy)","url":"https://dspace.library.uu.nl/bitstream/1874/347725/1/vdHorst.pdf"},{"id":"R04","rule":"Copenhagen adduction programme prevents groin problems","finding":"Groin problem prevalence 13.5% vs 21.3%; OR 0.59 (95% CI 0.40-0.86)","population":"652 Norwegian semi-professional male football players, 35 teams, cluster RCT","brief":"Haroy et al. Br J Sports Med 2019","url":"https://bjsm.bmj.com/content/53/3/150.info"},{"id":"R05","rule":"Copenhagen adduction 8 weeks raises eccentric adductor strength","finding":"Eccentric hip adduction strength +35.7%; abduction +20.3%","population":"24 U-19 sub-elite male football players, RCT","brief":"Scand J Med Sci Sports 2016","url":"https://pubmed.ncbi.nlm.nih.gov/26589483/"},{"id":"R06","rule":"Balance training lowers ankle sprain risk","finding":"Ankle sprains 6.1% vs 9.9% (1.13 vs 1.87 per 1000 exposures)","population":"765 high-school soccer and basketball players (FLAG: adolescents, mixed sports)","brief":"McGuine & Keene. Am J Sports Med 2006","url":"https://read.qxmd.com/read/16476915/the-effect-of-a-balance-training-program-on-the-risk-of-ankle-sprains-in-high-school-athletes"},{"id":"R07","rule":"FIFA 11+ warm-up (~20 min) at every session reduces injuries","finding":"All injuries RR 0.68; overuse 0.47; severe 0.55; lower-extremity RR 0.71 (ns)","population":"1892 female youth football players 13-17 y (FLAG: female youth)","brief":"Soligard et al. BMJ 2008","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961"},{"id":"R08","rule":"Continuous moderate running ~80% HRmax improves VO2max","finding":"VO2max +21.5% (running) vs +24.2% (small-sided soccer) vs -5.0% control; 12 weeks","population":"64 healthy untrained men 20-40 y (FLAG: untrained, not footballers)","brief":"Milanovic et al. PLoS ONE 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4549149"},{"id":"R09","rule":"FIFA 11+ level-1 dosage","finding":"Programme dosage (see R07 for outcomes)","population":"As R07 (FLAG: female youth)","brief":"Soligard et al. BMJ 2008 Table 1","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961/table/tbl1"},{"id":"R10","rule":"Copenhagen adduction dosing (Haroy trial): 1 set per side; reps 3-5 -> 7-10 -> 12-15; 2-3x/week build-up then 1x/week in season","finding":"Programme dose for the trial in R04 (groin problems 13.5% vs 21.3%, OR 0.59); 652 players enrolled","population":"As R04: Norwegian semi-professional male football players, cluster RCT (registered ISRCTN98514933)","brief":"Haroy et al. ISRCTN98514933 protocol for Br J Sports Med 2019 trial","url":"https://www.isrctn.com/pdf/98514933"},{"id":"R11","rule":"Progressive Copenhagen 2x/week, 2-3 sets x 6-10 reps per side raises eccentric adductor strength in pros","finding":"Eccentric hip adduction +25% (R 3.46 -> 4.32 Nm/kg) and +24% (L 3.55 -> 4.40); abduction +10-13%; DOMS mean 2.2/10; compliance 92.6% (8 weeks)","population":"17 male professional footballers (English Championship), mean 27.4 y (FLAG: no control group, small sample)","brief":"Polglass Burrows Willett. BMJ Open Sport Exerc Med 2019","url":"https://research.birmingham.ac.uk/files/85488447/Polglass_et_al_2019_Impact_of_a_modified_progressive_Copenhagen_adduction_exercise_BMJ_Open_Sport_and_Exercise_Medicine.pdf"},{"id":"R12","rule":"Nordic hamstring 10-week build-up, then 1x/week in season (3 sets of 12/10/8) prevents hamstring injuries","finding":"Acute hamstring injuries 3.8 vs 13.1 per 100 player-seasons; RR 0.293 (95% CI 0.150-0.572); new injuries RR 0.410; recurrent RR 0.137","population":"942 Danish male soccer players, 50 professional and amateur teams, cluster RCT","brief":"Petersen et al. Am J Sports Med 2011 (protocol from full text: scispace.com/pdf/preventive-effect-of-eccentric-training-on-acute-hamstring-8lpvasq20t.pdf)","url":"https://pubmed.ncbi.nlm.nih.gov/21825112/"},{"id":"R13","rule":"Low-volume Nordic (max 8 reps/week, 1 session) builds strength and fascicle length like high volume","finding":"Eccentric strength +34% (low volume) vs +28% (high, ~100 reps/week); BFlh fascicle length +24% vs +23%; strength kept 4 weeks after stopping (-2% / -7%, ns)","population":"20 recreationally active males, ~22 y (FLAG: not footballers, small sample)","brief":"Presland et al. Scand J Med Sci Sports 2018 (2 x 4 once a week per Cuthbert 2020 table, R16)","url":"https://acuresearchbank.acu.edu.au/download/142c29bd3dc5546ce81654ec5009cc74197943b0aba67739b2356c15c6571459/246548/AM_Presland_2018_The_effect_of_Nordic_hamstring_exercise.pdf"},{"id":"R14","rule":"In season, 1 set (4 Nordic + 6 stiff-leg deadlift) works about as well as 4 sets","finding":"Eccentric knee-flexor strength ~+11% in both groups; BFlh fascicle length +4.5% (low) vs +4.8% (high) at mid-point; no clear group difference","population":"19 elite youth soccer players (FLAG: youth, small sample; PEDro 4/10)","brief":"Lacome Avrillon Cholley Simpson Guilhem Buchheit. Int J Sports Physiol Perform 2020","url":"https://lida.sport-iat.de/ta/Record/4059986?lng=en"},{"id":"R15","rule":"Nordic once a week works as well as twice a week at the same weekly volume","finding":"10 m sprint -0.14 s (7.4%) NHE vs -0.04 s (2.1%) control; no difference 1-day vs 2-day on any test; session RPE 4.91 (2-day) vs 5.97 (1-day)","population":"24 male youth soccer players, ~16.4 y, 8 per group (FLAG: youth, small sample)","brief":"Moran et al. PLoS ONE 2022","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9799302"},{"id":"R16","rule":"Nordic volume: low and high volume give similar eccentric strength gains; minimal dose not yet known","finding":"Eccentric strength within-study effect g = 2.28 (low volume) vs 2.12 (high volume) after >= 6 weeks; fascicle length g >= 2.58 incl. lowest-volume programme","population":"13 studies: soccer, rugby, Australian football, sprinters, adolescents, recreational adults (FLAG: mixed populations)","brief":"Cuthbert et al. Sports Med 2020","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC6942028"},{"id":"R17","rule":"In season, 1 heavy strength session per week keeps preseason gains; 1 every 2 weeks loses them","finding":"Preseason half squat 1RM 139 -> 163 kg (+19%), 40 m sprint 5.39 -> 5.29 s; in season the weekly group kept both; every-2-weeks group 1RM -10% and 40 m sprint 1.1% slower (12 weeks)","population":"14 male professional soccer players, 7 per group (FLAG: small sample; lower body only, used for upper-body frequency by analogy)","brief":"Ronnestad Nymark Raastad. J Strength Cond Res 2011","url":"https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1"},{"id":"R18","rule":"Upper body in a footballer strength block: bench press and chin-up 4 x 6RM, 2x/week, alongside lower-body lifts","finding":"Bench press and back half squat 1RM rose significantly (p \u003c= 0.05, sizes not in abstract), no body-mass gain; vertical jump, 10/30 m sprint, Yo-Yo IR and MAS improved vs control (p \u003c= 0.01); 8 weeks","population":"39 professional soccer players (20 training, 19 control) (FLAG: upper-body gain size not reported; upper-body effect not separable from the whole programme)","brief":"Wong Chaouachi Chamari Dellal Wisloff. J Strength Cond Res 2010","url":"https://read.qxmd.com/read/19816215/effect-of-preseason-concurrent-muscular-strength-and-high-intensity-interval-training-in-professional-soccer-players"},{"id":"R19","rule":"Bench press strength: at equal weekly volume, 3 sessions/week works as well as 6","finding":"Bench press 1RM +7.8 kg (3x/week) vs +8.8 kg (6x/week); squat 1RM +16.8 vs +16.7 kg; no group difference (6 weeks)","population":"28 young resistance-trained men (FLAG: off-population, not footballers)","brief":"Colquhoun et al. J Strength Cond Res 2018","url":"https://pubmed.ncbi.nlm.nih.gov/29324578/"},{"id":"R20","rule":"Retest: 12-min run (Cooper test) distance estimates VO2max","finding":"Correlation with treadmill VO2max r = 0.897","population":"115 male US Air Force officers and airmen (FLAG: military men, not footballers; ages not in the abstract)","brief":"Cooper. JAMA 1968;203(3):201-204 (protocol detail: Cooper Institute, cooperinstitute.org/blog/50-years-of-the-cooper-12-minute-run)","url":"https://jamanetwork.com/journals/jama/article-abstract/337382"},{"id":"R21","rule":"Retest: 12-min run validity confirmed in young adult men","finding":"12-min run r = .87 with measured VO2max (1.5-mile run .87; 20-m shuttle .82; treadmill jog .50)","population":"32 active-to-trained male undergraduates, mean 20.1 y, VO2max 57.9 ml/kg/min (FLAG: not footballers)","brief":"Percept Mot Skills 1998;87(2):575-84","url":"https://pubmed.ncbi.nlm.nih.gov/9842605/"},{"id":"R22","rule":"Small-sided games (2v2/1v1) and 30-15/15-15/10-10 s runs improve aerobic fitness about equally","finding":"Vameval +6.6% (SSG) vs +5.1% (runs); 30-15 IFT +5.8% vs +5.1%; control no change; both > control p \u003c 0.05 (6 weeks)","population":"22 male amateur soccer players, mean 26.3 y (SSG 8, HIT 8, control 6) (FLAG: small sample)","brief":"Dellal Varliette Owen Chirico Pialoux. J Strength Cond Res 2012","url":"https://read.qxmd.com/read/22130398/small-sided-games-versus-interval-training-in-amateur-soccer-players-effects-on-the-aerobic-capacity-and-the-ability-to-perform-intermittent-exercises-with-changes-of-direction"},{"id":"R23","rule":"4 x 4 min at 90-95% HRmax works the same as running or as small-sided games","finding":"No difference between SSG and running on any test (VO2max, lactate threshold, match distances); gains mostly in first 4 of 12 weeks; 40 players (20 per group)","population":"40 junior soccer players (FLAG: junior, age not in abstract; values not in abstract)","brief":"Impellizzeri et al. Int J Sports Med 2006","url":"https://read.qxmd.com/read/16767613/physiological-and-performance-effects-of-generic-versus-specific-aerobic-training-in-soccer-players"},{"id":"R24","rule":"Repeated-sprint training (3 x 6 x 40 m shuttle) beats 4 x 4 min intervals for Yo-Yo and RSA","finding":"Yo-Yo IR 1917 -> 2455 m (~+28%) vs 1846 -> 2077 m (~+12.5%), p = 0.003; RSA mean time 7.53 -> 7.37 s (-2.1%) vs no change, p = 0.006; 10 m sprint and jump no interaction (7 weeks)","population":"42 male football players, 21 per group (FLAG: age/level and sessions per week not in abstract)","brief":"Ferrari Bravo Impellizzeri Rampinini Castagna Bishop Wisloff. Int J Sports Med 2008","url":"https://read.qxmd.com/read/18080951/sprint-vs-interval-training-in-football"},{"id":"R25","rule":"Repeated-sprint training once a week in season raises Yo-Yo and RSA","finding":"Yo-Yo IR1 1455 -> 1677 m (~+15%, p = 0.04, ES 1.83) vs control -7.7% (ns); 6 x 40 m RSA mean 7.79 -> 7.68 s (~1.4-1.5%, p = 0.02), no between-group difference for RSA (8 weeks)","population":"22 players: 13 female semi-pro (19.9 y) + 9 male amateur (22.0 y) (FLAG: mixed sex, small sample)","brief":"Nedrehagen & Saeterbakken. J Hum Kinet 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4723173"},{"id":"R26","rule":"Off-season: one 5 x 4 min HIT session every 2 weeks keeps VO2max as well as weekly","finding":"VO2max 63.4 -> 64.0 (every 2 weeks) and 65.6 -> 64.3 ml/kg/min (weekly), maintained in both; 20 m shuttle run fell 6.4% pooled (weekly -7.9%), p \u003c 0.05 (6 weeks)","population":"17 male semi-professional players, Norwegian 2nd-3rd division (FLAG: small sample, no no-HIT control)","brief":"Slettaloekken & Roennestad. J Strength Cond Res 2014;28(7):1946-51 (authors per sciencenorway.no report)","url":"https://lida.sport-iat.de/ta/Record/4032456?lng=en"},{"id":"R27","rule":"2 weeks of full rest after the season cuts Yo-Yo IR2 and repeated sprints; ~3 weeks of retraining to recover","finding":"No-training group: Yo-Yo IR2 fell (P \u003c 0.01), back after 2 weeks of retraining; RSA fell (P \u003c 0.05), back only after 3 weeks; group kept at 3 x 12 min, 3x/week: no change; knee strength and body fat (9.3-9.6% -> 9.5-9.9%) unchanged","population":"20 male semi-professional players (Korean K3), 22.1 y, 10 per group","brief":"Joo. PLoS ONE 2018 (Yo-Yo distances only in figure)","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5944970"},{"id":"R28","rule":"Off-season: stopping training loses more VO2max and RSA than following an off-season programme","finding":"Training cessation: VO2max ES -1.48, Yo-Yo -0.46, vertical jump -0.81, RSA worse ES 0.68, body fat up ES 0.26; with off-season programme: VO2max ES -0.48, jump -0.51, sprint time worse ES 0.86; cessation lost more VO2max (p = 0.002) and RSA (p \u003c 0.001)","population":"12 studies, men's soccer players of any age, detraining >= 2 weeks (FLAG: ages mixed; participants and durations not in abstract)","brief":"Clemente Ramirez-Campillo Sarmento. Sports Med 2021","url":"https://read.qxmd.com/read/33400214/detrimental-effects-of-the-off-season-in-soccer-players-a-systematic-review-and-meta-analysis"},{"id":"R29","rule":"Late (night) matches cut sleep by ~2.5 h and lower next-day recovery","finding":"Sleep 157 min shorter after night vs day matches (181 min vs training days); restfulness 2.0 points worse; perceived recovery 2.6 points lower (0-6 scale) vs training days","population":"16 top-division European male players, 3 clubs, 21 days in season","brief":"Fullagar et al. J Sports Sci 2016;34(14):1333-9 (observational: no performance outcome)","url":"https://pubmed.ncbi.nlm.nih.gov/26750446/"},{"id":"R30","rule":"One night without sleep hurts kicking skill","finding":"24 h sleep deprivation worsened continuous kicking; 19 players; other skills and sprints no clear effect (sizes not in abstract)","population":"19 male junior soccer players, 14-19 y (FLAG: youth, total sleep loss, sizes not reported)","brief":"Pallesen et al. Percept Mot Skills 2017;124(4):601-20 (weak evidence)","url":"https://lida.sport-iat.de/ta/Record/4047824?lng=en"},{"id":"R31","rule":"After a match, one cold-water immersion brings repeat sprints back to baseline by 24 h","finding":"Repeat-sprint 6 x 20 m slower at 24/48 h: passive 3.9%/2.0%, contrast 1.6%/0.9%, cold 0.2%/0.0%; soreness at 48 h ES 0.59 (cold) vs 4.01 (passive)","population":"24 elite professional male footballers, 8 per group (FLAG: small groups; water temperature not in abstract)","brief":"Int J Sports Physiol Perform 2013;8(3):243-53 (authors not shown on pages read)","url":"https://pubmed.ncbi.nlm.nih.gov/22954483/"},{"id":"R32","rule":"Cold-water immersion 10 min at 10 C after a 90-min match speeds sprint and strength recovery","finding":"20 m sprint slower +11.1% (CWI) vs +18.5% (sham) post, p \u003c 0.05, d 2.17; MVC -9.9% vs -23.7% (d 1.3); CWI recovered by 24 h, sham not fully by 72 h; CMJ no difference; CK no difference","population":"12 male 3rd-division Tunisian players, 22.9 y (FLAG: simulated match, small sample)","brief":"Bouchiba et al. Front Physiol 2022;13:860709","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9420968"},{"id":"R33","rule":"Active recovery (12 min easy jog + 8 min stretch) helps jump next day, not sprint","finding":"CMJ at 24 h 42.6 cm (active, baseline 41.3) vs 39.2 cm (passive, baseline 40.5), p \u003c 0.05; 20 m sprint 3.12 vs 3.12 s, agility and flexibility no difference","population":"31 professional Spanish male players, 23.5 y (15 active, 16 passive)","brief":"Rey Lago-Penas Casais Lago-Ballesteros. J Hum Kinet 2012;31:121-9","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3588659/"},{"id":"R34","rule":"After a match, muscle damage (CK) stays high at 40 h and settles by ~64 h; soreness lasts longer","finding":"CK above baseline post (p = 0.03) and at 40 h (p = 0.01), not at 64 h (p = 0.15); soreness higher at 40 h and 64 h (p \u003c= 0.004); CMJ no change","population":"10 professional English Championship players, 2 matches (FLAG: small sample)","brief":"Varley et al. J Hum Kinet 2017;60:93-99","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5765789"},{"id":"R35","rule":"Concurrent training: lifting + endurance still builds muscle, but running and more endurance volume interfere","finding":"Hypertrophy ES 1.23 (strength only) vs 0.85 (concurrent); strength 1.76 vs 1.44; power 0.91 vs 0.55; running (not cycling) reduced hypertrophy and strength; endurance frequency r -0.26 to -0.35, duration r -0.29 to -0.75","population":"21 studies, 422 effect sizes (FLAG: not footballers)","brief":"Wilson et al. J Strength Cond Res 2012;26(8):2293-307","url":"https://pesquisa.bvsalud.org/sms/resource/pt/mdl-22002517"},{"id":"R36","rule":"More weekly sets per muscle = more growth (graded dose-response)","finding":"Each extra weekly set +0.37% muscle size (ES 0.023, P = 0.002); higher vs lower volume +3.9% (ES 0.241, P = 0.03); \u003c5 / 5-9 / 10+ sets trend P = 0.074","population":"15 studies, 34 treatment groups (FLAG: not footballers; population not in abstract)","brief":"Schoenfeld Ogborn Krieger. J Sports Sci 2017;35:1073-82 (volume/pages per secondary citation)","url":"https://pubmed.ncbi.nlm.nih.gov/27433992/"},{"id":"R37","rule":"Train each muscle group at least 2x/week for hypertrophy (same weekly volume)","finding":"Hypertrophy ES 0.49 (higher frequency) vs 0.30 (lower), P = 0.002; 2x/week beat 1x/week; 3x vs 2x unknown","population":"10 studies (FLAG: not footballers)","brief":"Schoenfeld Ogborn Krieger. Sports Med 2016;46(11):1689-97","url":"https://link.springer.com/10.1007/s40279-016-0543-8"},{"id":"R38","rule":"Very heavy sled sprints (80% body mass) raise horizontal force and 5 m sprint","finding":"Max horizontal force ES 0.80 (sled) vs 0.20 (control); force-application effectiveness ES 0.95 vs -0.11; 5 m sprint moderate vs small gain, 20 m small vs trivial (8 weeks)","population":"16 male amateur soccer players (FLAG: pilot, small sample; age and times not in abstract)","brief":"Morin Petrakos Jimenez-Reyes Brown Samozino et al. Int J Sports Physiol Perform 2017;12(6):840-4","url":"https://www.sponet.de/sponet/Record/4044989?lng=en"},{"id":"R39","rule":"Heavy sled sprints (load = 50-60% speed drop, ~94-120% body mass) ~2x/week improve 10-30 m sprint in pros","finding":"10 m 2.14 -> 2.07 s (-3.4%) and 20 m 3.43 -> 3.32 s (-3.1%) (50% drop group) vs control -0.9% / -1.1% (ns); HS50 vs control 10 m p = 0.03","population":"32 male professional Finnish Premier League players, 24.1 y (FLAG: control was a different team)","brief":"Lahti Huuhka Romero Bezodis Morin Hakkinen. PeerJ 2020;8:e10507","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7747683/"},{"id":"R40","rule":"Reactive agility (respond to cues) 2x/week for 6 weeks improves agility with and without ball more than pre-planned COD","finding":"Random Star Run with ball 25.8 -> 23.8 s (agility) vs 23.7 -> 23.9 s (COD), interaction p \u003c 0.001; without ball 17.2 -> 14.8 vs 16.7 -> 16.5 s; T-test improved in all; Loughborough passing test no change","population":"42 adult male amateur footballers, 27 y (COD 14, agility 13, dual-task agility 15)","brief":"Friebe et al. J Sports Sci Med 2024;23(2):276-88","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC11149080"},{"id":"R41","rule":"Video-aided imagery of a perfect pass for 8 weeks raises successful pass rate","finding":"Successful pass rate OR 1.19 (95% CI 1.06-1.33, P = 0.002) vs control; significant in U16 and U21 only","population":"69 national-league players in U16, U19, U21 and over-21 groups (FLAG: mostly youth, sex and session dose not in abstract)","brief":"Seif-Barghi Kordi Memari Mansournia Jalali-Ghomi. Asian J Sports Med 2012","url":"https://brieflands.com/journals/asjsm/articles/76708"},{"id":"R42","rule":"Imagery, self-talk and goal setting improve soccer skills and confidence (direction only)","finding":"18 studies, 584 players aged 7-39; 8 RCTs; imagery (8 studies) improved dribbling, passing, shooting and self-confidence; no pooled effect size","population":"Soccer players 7-39 y, 58% male, 37% female (FLAG: mixed ages and sexes, weak designs, no meta-analysis)","brief":"Slimani et al. J Sports Sci 2016;34(24):2338-49","url":"https://researchonline.ljmu.ac.uk/id/eprint/4778"},{"id":"R43","rule":"Self-talk with practice improves performance; instructional cues best for skill tasks","finding":"Overall ES 0.48 (32 studies, 62 effect sizes); larger for fine tasks, novel tasks, with training, instructional > motivational","population":"32 studies, mixed sports and levels (FLAG: not soccer-specific)","brief":"Hatzigeorgiadis Zourbanos Galanis Theodorakis. Perspect Psychol Sci 2011;6(4)","url":"https://www.psychologicalscience.org/journals/perspectives/1745691611413136/"}];</script>
+<script>
+(function () {
+  'use strict';
+  var L = window.CoachLogic, S = window.SheetAdapter, X = window.CoachScreens;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  var KIND = { SESSION: 'Session', PREVENTION: 'Injury prevention', MEAL: 'Meal' };
+
+  function renderPlan(res) {
+    var vm = L.parsePlan(res.rows, { today: L.todayNY() });
+    if (!vm.stale) showPlanned(vm);
+    $('notice').textContent = res.notice || (res.mode === 'live' ? 'From your sheet.' : '');
+    var probs = $('problems'); probs.textContent = '';
+    vm.errors.forEach(function (e) { probs.appendChild(el('div', 'card error', e)); });
+    if (!vm.meta) { $('day').textContent = res.mode === 'error' ? 'Could not load today' : 'No plan for today'; return; }
+    $('day').textContent = vm.meta.weekday + ' ' + vm.meta.date + (vm.held ? ' - plan on hold' : '');
+    var z = $('zone'); z.className = 'badge ' + vm.meta.zone; z.textContent = vm.meta.zone;
+    if (vm.meta.md) { $('md').hidden = false; $('md').textContent = vm.meta.md; }
+    if (vm.meta.week !== null) { $('week').hidden = false; $('week').textContent = 'Week ' + vm.meta.week + (vm.meta.lighter ? ' (lighter)' : ''); }
+
+    var al = $('alerts'); al.textContent = '';
+    L.alertRows(vm).forEach(function (a) {
+      var c = el('div', 'card alert ' + a.kind);
+      c.appendChild(el('b', '', a.kind === 'CHECK' ? 'CHECK - ' + (a.row.title || 'rule failed') : 'Heads up' + (a.row.title ? ': ' + a.row.title : '')));
+      c.appendChild(el('span', '', a.row.details));
+      al.appendChild(c);
+    });
+
+    var tl = $('timeline'); tl.textContent = '';
+    $('tl-head').hidden = $('tap-hint').hidden = vm.timeline.length === 0;
+    vm.timeline.forEach(function (it) {
+      var b = el('div', 'item rise'); b.style.setProperty('--i', String(tl.children.length));
+      var head = el('button', ''); head.type = 'button'; head.setAttribute('aria-expanded', 'false');
+      head.style.cssText = 'all:unset;display:block;width:100%;cursor:pointer';
+      head.appendChild(el('div', 'kind', KIND[it.section] || it.section));
+      head.appendChild(el('div', 'time', it.time || 'Any time'));
+      head.appendChild(el('div', 'title', it.title));
+      b.appendChild(head);
+      var more = el('div', 'more'); more.hidden = true;
+      if (it.section === 'MEAL') {
+        var p = el('div', 'parts');
+        it.parts.forEach(function (x) { var d = el('div'); if (x.label) d.appendChild(el('b', '', x.label + ':')); d.appendChild(document.createTextNode(x.text)); p.appendChild(d); });
+        more.appendChild(p);
+        more.appendChild(el('div', 'src', 'Pick ONE option per line. From your dietitian\'s plan.'));
+      } else {
+        if (it.details) more.appendChild(el('div', '', it.details));
+        if (it.children.length) {
+          var ul = el('ul');
+          it.children.forEach(function (c) { ul.appendChild(el('li', '', c.title + (c.details ? ' - ' + c.details : '') + (c.source ? '  [' + c.source + ']' : ''))); });
+          more.appendChild(ul);
+        }
+      }
+      var iv = X.parseIntervals(it.details);
+      if (it.section === 'SESSION' && iv) {
+        var go = el('button', 'act', 'Start timer'); go.type = 'button';
+        go.addEventListener('click', function () { openTimer(it.title, iv); });
+        more.appendChild(go);
+      }
+      var srcs = [it.source].concat(it.children.map(function (c) { return c.source; })).join(' ');
+      var why = X.whyThis(srcs, window.COACH_LIBRARY || []);
+      if (why.rows.length) {
+        var wb = el('button', 'tag', 'Why this?'); wb.type = 'button'; wb.style.marginTop = '10px'; wb.style.minHeight = '44px';
+        var wbox = el('div'); wbox.hidden = true;
+        why.rows.forEach(function (r) {
+          var w = el('div', 'why'); w.appendChild(el('b', '', r.id + ' '));
+          w.appendChild(document.createTextNode(r.rule)); w.appendChild(el('div', 'src', 'Found: ' + r.finding));
+          w.appendChild(el('div', 'src', 'Who: ' + r.population)); w.appendChild(el('div', 'src', r.brief));
+          if (/^https:\/\//.test(r.url)) { var a = el('a', '', 'Open the study'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--accent)'; w.appendChild(a); }
+          wbox.appendChild(w);
+        });
+        if (why.missing.length) wbox.appendChild(el('div', 'src', 'Not in the library: ' + why.missing.join(', ')));
+        wb.addEventListener('click', function () { wbox.hidden = !wbox.hidden; });
+        more.appendChild(wb); more.appendChild(wbox);
+      }
+      if (it.source) more.appendChild(el('div', 'src', 'Source: ' + it.source));
+      b.appendChild(more);
+      head.addEventListener('click', function () { more.hidden = !more.hidden; head.setAttribute('aria-expanded', String(!more.hidden)); });
+      tl.appendChild(b);
+    });
+  }
+
+  // ---- tap logging: no typing except the 12-min test distance ----
+  var st = {};
+  function choiceBox(field, values, label) {
+    var box = document.querySelector('[data-field="' + field + '"]');
+    box.textContent = '';
+    values.forEach(function (v) { var b = el('button', '', label ? label(v) : String(v)); b.type = 'button'; b.dataset.v = String(v); box.appendChild(b); });
+    box.addEventListener('click', function (e) { var t = e.target.closest('button'); if (t) set(field, st[field] === t.dataset.v ? '' : t.dataset.v); });
+  }
+  function set(field, v) {
+    st[field] = v;
+    var box = document.querySelector('[data-field="' + field + '"]');
+    Array.prototype.forEach.call(box.children, function (c) { c.setAttribute('aria-pressed', String(c.dataset.v === v)); });
+    if (field === 'soreness') { $('where-wrap').hidden = !(Number(v) > 0); $('pain-note').hidden = !(Number(v) >= 7); }
+    if (field === 'category') $('dist-wrap').hidden = !/Cooper/.test(v);
+  }
+  function range(a, b) { var r = []; for (var i = a; i <= b; i++) r.push(i); return r; }
+  choiceBox('sleepHours', L.SLEEP_CHOICES, function (v) { return v === 10 ? '10+' : String(v); });
+  choiceBox('sleepQuality', L.SLEEP_QUALITY);
+  choiceBox('soreness', range(0, 10));
+  choiceBox('sorenessWhere', L.BODY_PARTS);
+  choiceBox('category', L.CATEGORIES, function (v) { return /Cooper/.test(v) ? '12-min run test' : v; });
+  choiceBox('minutes', L.MINUTE_CHOICES);
+  var words = function (pairs) { var m = {}; pairs.forEach(function (p) { m[p[0]] = p[1]; }); return function (v) { return m[v]; }; };
+  choiceBox('rpe', L.EFFORT_WORDS.map(function (p) { return p[0]; }), words(L.EFFORT_WORDS));
+  choiceBox('ballConfidence', L.BALL_WORDS.map(function (p) { return p[0]; }), words(L.BALL_WORDS));
+  $('log-date').textContent = 'Each save adds one row to Daily Report for ' + L.todayNY() + ' (New York).';
+
+  function showPlanned(vm) {
+    var list = L.plannedSessions(vm), box = $('planned'); box.textContent = '';
+    $('planned-wrap').hidden = !list.length;
+    list.forEach(function (p) {
+      var b = el('button', '', p.title + (p.minutes ? ' (' + p.minutes + ' min)' : '')); b.type = 'button';
+      b.addEventListener('click', function () {
+        set('category', p.category);
+        if (p.minutes && L.MINUTE_CHOICES.indexOf(p.minutes) >= 0) set('minutes', String(p.minutes));
+        else if (p.minutes) { var nearest = L.MINUTE_CHOICES.reduce(function (x, y) { return Math.abs(y - p.minutes) < Math.abs(x - p.minutes) ? y : x; }); set('minutes', String(nearest)); }
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function save(kind, v) {
+    var errs = $(kind + '-errors'), btn = $(kind + '-send'), out = $(kind + '-result');
+    errs.textContent = '';
+    if (!v.ok) { v.errors.forEach(function (x) { errs.appendChild(el('li', '', x)); }); return; }
+    btn.disabled = true; out.textContent = 'Saving...';
+    S.appendDailyReport(v.row).then(function (r) {
+      out.textContent = r.notice;
+      if (r.ok) { btn.classList.remove('saved'); void btn.offsetWidth; btn.classList.add('saved'); }
+      if (r.ok && kind === 's') { btn.disabled = false; btn.textContent = 'Saved. Log another session'; ['category', 'minutes', 'rpe', 'ballConfidence'].forEach(function (f) { set(f, ''); }); $('distanceM').value = ''; }
+      else if (r.ok) { btn.textContent = ''; var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); var pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', 'currentColor'); pth.setAttribute('stroke-width', '3'); pth.setAttribute('stroke-linecap', 'round'); svg.appendChild(pth); btn.appendChild(svg); btn.appendChild(document.createTextNode('Saved')); }
+      else btn.disabled = false;   // re-enable only on failure (the notice says to check the sheet first if unsure)
+    });
+  }
+  $('m-send').addEventListener('click', function () {
+    save('m', L.morningLog({ sleepHours: st.sleepHours, sleepQuality: st.sleepQuality, soreness: st.soreness, sorenessWhere: st.sorenessWhere }));
+  });
+  $('s-send').addEventListener('click', function () {
+    save('s', L.sessionLog({ category: st.category, minutes: st.minutes, rpe: st.rpe, ballConfidence: st.ballConfidence, distanceM: $('distanceM').value }));
+  });
+
+
+  // ---- Progress tab: streak, 12-min run, sleep, Sunday review, cue words, drills ----
+  var moreLoaded = false;
+  function kv(box, k, v) { var r = el('div', 'ev'); r.appendChild(el('span', 't', k)); r.appendChild(el('span', '', v)); box.appendChild(r); }
+  function loadMore() {
+    var today = L.todayNY();
+    S.readDaily().then(function (res) {
+      var rows = X.toObjects(res.values);
+      if (res.mode !== 'live') { $('streak-note').textContent = res.notice; return; }
+      var st = X.streak(rows, today);
+      $('streak').textContent = st.days + (st.days === 1 ? ' day' : ' days') + ' logged in a row';
+      $('streak-note').textContent = st.loggedToday ? 'Today is logged.' : 'Log today to keep it going.';
+      var pr = X.progress(rows, today), box = $('progress'); box.textContent = '';
+      kv(box, '12-min run', pr.tests.length ? pr.tests[pr.tests.length - 1].metres + ' m (' + pr.tests[pr.tests.length - 1].date + ')' : 'No test logged yet');
+      if (pr.firstToLast !== null) kv(box, 'Since first test', (pr.firstToLast >= 0 ? '+' : '') + pr.firstToLast + ' m over ' + pr.tests.length + ' tests');
+      kv(box, 'Sleep, last 7 days', pr.sleepAvg7 !== null ? pr.sleepAvg7 + ' h average (' + pr.sleepNights7 + ' nights logged)' : 'No sleep logged');
+      kv(box, 'Sessions, last 7 days', String(pr.sessions7));
+      kv(box, 'Weight', 'Not tracked yet: add a Weight column to Daily Report and I will chart it');
+      // Sunday review: the week ending last Sunday (today if Sunday). Numbers from src/weekly/review.js (tested).
+      var W = window.CoachWeekly, wbox = $('weekly'); wbox.textContent = '';
+      if (!W) return;
+      var d = new Date(today + 'T12:00:00Z'), back = d.getUTCDay(), sun = X.addDays(today, -back);
+      try {
+        var rv = W.weeklyReview({ dailyRows: rows, weekEndingYmd: sun });
+        $('wk-head').textContent = 'Week ending Sunday ' + sun.slice(5);
+        kv(wbox, 'Focus next week', String(rv.next_week_focus || '-'));
+        kv(wbox, 'Total load', rv.load && rv.load.total !== undefined && rv.load.total !== null ? String(rv.load.total) : '-');
+        kv(wbox, 'Change vs last week', rv.load && rv.load.week_over_week_pct !== null && rv.load.week_over_week_pct !== undefined ? rv.load.week_over_week_pct + '%' : 'no data last week');
+        kv(wbox, 'Sleep', rv.sleep.average_hours !== null ? rv.sleep.average_hours + ' h average, ' + rv.sleep.short_nights + ' short nights' : 'not logged');
+        kv(wbox, 'Interval sessions', String(rv.stamina.interval_sessions));
+        kv(wbox, 'Days with no log', String(rv.missing.days_without_log.length));
+      } catch (e) { kv(wbox, 'Review', 'Could not build: ' + e.message); }
+    });
+    S.readDrills().then(function (res) {
+      var box = $('drills'); box.textContent = '';
+      if (res.mode !== 'live') { $('drill-note').textContent = res.notice; return; }
+      X.drills(res.values).forEach(function (dr, i) {
+        var c = el('div', 'card rise'); c.style.setProperty('--i', String(i % 8));
+        c.appendChild(el('div', 'kind', dr.block + ' · level ' + dr.level + ' · ' + dr.id));
+        c.appendChild(el('div', 'title', dr.drill));
+        if (dr.how) c.appendChild(el('div', '', dr.how + (dr.minutes ? ' · ' + dr.minutes + ' min' : '')));
+        if (dr.variation) c.appendChild(el('div', 'src', 'Each set: ' + dr.variation));
+        if (dr.clip) { var a = el('a', '', 'Watch the clip'); a.href = dr.clip; a.target = '_blank'; a.rel = 'noopener'; a.style.color = 'var(--accent)'; c.appendChild(a); }
+        box.appendChild(c);
+      });
+      if (!box.children.length) box.appendChild(el('p', 'notice', 'No drills found in Ball_Mastery_Library.'));
+    });
+    renderCues();
+  }
+
+  // Cue words: the athlete's own words, kept on this phone only (a convenience, not training data).
+  function getCues() { try { return JSON.parse(localStorage.getItem('coach.cues') || '[]'); } catch (e) { return []; } }
+  function setCues(c) { try { localStorage.setItem('coach.cues', JSON.stringify(c.slice(0, 6))); } catch (e) {} }
+  function renderCues() {
+    var box = $('cues'); box.textContent = '';
+    getCues().forEach(function (c, i) { var b = el('button', 'tag', c + '  ×'); b.type = 'button'; b.setAttribute('aria-label', 'Remove ' + c); b.style.minHeight = '44px';
+      b.addEventListener('click', function () { var all = getCues(); all.splice(i, 1); setCues(all); renderCues(); }); box.appendChild(b); });
+    if (!box.children.length) box.appendChild(el('span', 'notice', 'None yet.'));
+  }
+  $('cue-add').addEventListener('click', function () { var v = $('cue-in').value.trim(); if (!v) return; var all = getCues(); if (all.indexOf(v) < 0) all.push(v); setCues(all); $('cue-in').value = ''; renderCues(); });
+
+  // ---- Interval timer: numbers come only from the plan's session text ----
+  var T = { steps: [], i: 0, left: 0, running: false, timer: null, ctx: null };
+  function beep(freq, ms) {
+    try { T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)(); var o = T.ctx.createOscillator(), g = T.ctx.createGain();
+      o.frequency.value = freq; o.connect(g); g.connect(T.ctx.destination); g.gain.value = 0.2; o.start(); o.stop(T.ctx.currentTime + ms / 1000); } catch (e) {}
+  }
+  function drawTimer() {
+    var s = T.steps[T.i];
+    if (!s) { $('t-phase').textContent = 'Done'; $('t-clock').textContent = '0:00'; $('t-rep').textContent = 'Log it in the Log tab.'; $('t-cue').textContent = ''; $('t-go').textContent = 'Start again'; return; }
+    $('t-phase').textContent = s.kind === 'WORK' ? 'WORK' : 'Jog / rest';
+    $('t-phase').style.color = s.kind === 'WORK' ? 'var(--accent)' : 'var(--muted)';
+    $('t-clock').textContent = X.mmss(T.left);
+    var reps = T.steps.filter(function (x) { return x.kind === 'WORK'; }).length;
+    $('t-rep').textContent = 'Rep ' + s.rep + ' of ' + reps;
+    var cues = getCues(); $('t-cue').textContent = s.kind === 'WORK' && cues.length ? cues[(s.rep - 1) % cues.length] : '';
+  }
+  function tick() {
+    T.left--;
+    if (T.left > 0 && T.left <= 3) beep(660, 120);
+    if (T.left <= 0) { T.i++; beep(990, 350); if (T.steps[T.i]) T.left = T.steps[T.i].seconds; else { stopTimer(); } }
+    drawTimer();
+  }
+  function stopTimer() { T.running = false; clearInterval(T.timer); $('t-go').textContent = T.steps[T.i] ? 'Resume' : 'Start again'; }
+  function openTimer(title, iv) {
+    stopTimer(); T.steps = X.timerSteps(iv); T.i = 0; T.left = T.steps[0].seconds;
+    $('t-what').textContent = title + ' · ' + iv.reps + ' x ' + X.mmss(iv.work_s) + (iv.reps > 1 ? ' / ' + X.mmss(iv.rest_s) + ' rest' : '');
+    $('t-go').textContent = 'Start'; drawTimer(); show('timer');
+  }
+  $('t-go').addEventListener('click', function () {
+    if (T.running) { stopTimer(); return; }
+    if (!T.steps[T.i]) { T.i = 0; T.left = T.steps[0] ? T.steps[0].seconds : 0; }
+    T.running = true; $('t-go').textContent = 'Pause'; beep(990, 200); T.timer = setInterval(tick, 1000); drawTimer();
+  });
+  $('t-reset').addEventListener('click', function () { stopTimer(); T.i = 0; T.left = T.steps[0] ? T.steps[0].seconds : 0; $('t-go').textContent = 'Start'; drawTimer(); });
+  $('t-close').addEventListener('click', function () { show('today'); });
+
+  var weekLoaded = false;
+  function renderWeek(res) {
+    $('week-notice').textContent = res.notice || 'From your Google Calendar. Green = coach, orange = team, red = match, blue = class.';
+    var box = $('week-days'); box.textContent = '';
+    if (res.mode !== 'live') return;
+    L.groupWeek(res.events, L.todayNY()).forEach(function (d, i) {
+      var c = el('div', 'card rise'); c.style.setProperty('--i', String(i)); c.appendChild(el('h2', '', (i === 0 ? 'Today, ' : i === 1 ? 'Tomorrow, ' : '') + d.weekday + ' ' + d.ymd.slice(5)));
+      if (!d.items.length) c.appendChild(el('p', 'notice', d.weekday === 'Saturday' ? 'Shabbat: full rest.' : 'Nothing on the calendar.'));
+      d.items.forEach(function (it) { var r = el('div', 'ev'); r.appendChild(el('span', 'dot ' + it.kind)); r.appendChild(el('span', 't', it.time)); r.appendChild(el('span', '', it.title)); c.appendChild(r); });
+      box.appendChild(c);
+    });
+  }
+  function show(which) {
+    ['today', 'week', 'log', 'more', 'timer'].forEach(function (w) { $('view-' + w).hidden = which !== w; var t = $('tab-' + w); if (t) t.setAttribute('aria-selected', String(which === w)); });
+    if (which === 'more' && !moreLoaded) { moreLoaded = true; loadMore(); }
+    if (which === 'week' && !weekLoaded) { weekLoaded = true; S.readWeek(L.todayNY()).then(renderWeek); }
+  }
+  $('tab-today').addEventListener('click', function () { show('today'); });
+  $('tab-week').addEventListener('click', function () { show('week'); });
+  $('tab-log').addEventListener('click', function () { show('log'); });
+  $('tab-more').addEventListener('click', function () { show('more'); });
+
+  // Apple Watch sleep: filled in for him; he only taps a number if it's wrong. The Shortcut may still be sending
+  // when the page opens, so look once more after 15 s.
+  function applyWatch(res, again) {
+    var w = res && res.watch, line = $('watch-line');
+    if (w && w.sleepHours !== null && !st.sleepTyped) {
+      set('sleepHours', String(w.sleepHours));
+      line.hidden = false; line.textContent = 'From your Apple Watch: ' + w.sleepHours + ' h asleep' + (w.restingHr !== null ? ', resting HR ' + w.restingHr : '') + '. Tap a number only if it is wrong.';
+    } else if (again) setTimeout(function () { S.readWatchToday(L.todayNY()).then(function (r) { applyWatch(r, false); }); }, 15000);
+  }
+  document.querySelector('[data-field="sleepHours"]').addEventListener('click', function () { st.sleepTyped = true; $('watch-line').hidden = true; });
+  S.readWatchToday(L.todayNY()).then(function (r) { applyWatch(r, true); });
+  if (location.hash === '#checkin') show('log');
+
+  S.readTodayPlan().then(renderPlan);
+})();
 </script>
 </body>
 </html>
