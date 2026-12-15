@@ -97,6 +97,7 @@
     <div id="alerts"></div>
     <h2 id="tl-head" hidden>Today's timeline</h2>
     <div id="timeline"></div>
+    <div id="tomorrow"></div>
     <p class="notice" id="tap-hint" hidden>Tap any item for details and source.</p>
   </section>
 
@@ -645,6 +646,7 @@
         .catch(function (err) { return { mode: 'error', values: [], notice: explain(err) }; });
     });
   }
+  function readTomorrowPlan() { return readRange('Tomorrow_Plan!A1:F200'); }
   function readDaily() { return readRange("'Daily Report'!A1:Z3000"); }
   function readDrills() { return readRange('Ball_Mastery_Library!A1:Z300'); }
 
@@ -655,7 +657,7 @@
   function require_header_snapshot() { return HEADER_SNAPSHOT.slice(); }
 
   var api = {
-    CONFIG: CONFIG, HEADER_SNAPSHOT: HEADER_SNAPSHOT, readTodayPlan: readTodayPlan, readWeek: readWeek, readWatchToday: readWatchToday, readDaily: readDaily, readDrills: readDrills, appendDailyReport: appendDailyReport,
+    CONFIG: CONFIG, HEADER_SNAPSHOT: HEADER_SNAPSHOT, readTodayPlan: readTodayPlan, readWeek: readWeek, readWatchToday: readWatchToday, readDaily: readDaily, readDrills: readDrills, readTomorrowPlan: readTomorrowPlan, appendDailyReport: appendDailyReport,
     explain: explain, valuesOf: valuesOf,
     _mockRows: function () { return mockRows.slice(); },
     _reset: function () { mockRows = []; mcpPromise = null; }
@@ -686,8 +688,9 @@
     var m = /[#&]setup=([^&]+)/.exec(root.location.hash || '');
     if (!m) return;
     var parts = decodeURIComponent(m[1]).split('~');
+    // Kept in the address on purpose: "Add to Home Screen" saves this address, so the icon carries the setup
+    // into the home-screen app's own storage (iOS keeps it separate from Safari's).
     if (parts[0] && sheetIdFrom(parts[1])) put(KEY, { clientId: parts[0].trim(), sheetId: sheetIdFrom(parts[1]) });
-    root.history.replaceState(null, '', redirectUri());
   })();
   // 2. Coming back from Google sign-in: #access_token=...&expires_in=...
   (function () {
@@ -1397,6 +1400,21 @@ window.CoachWeekly = module.exports; })();
   if (location.hash === '#checkin') show('log');
 
   S.readTodayPlan().then(renderPlan);
+  // Tomorrow preview (written by the PC runner to Tomorrow_Plan). Shown only when it is really tomorrow's.
+  S.readTomorrowPlan().then(function (res) {
+    var box = $('tomorrow'); box.textContent = '';
+    if (!res || res.mode !== 'live' || !res.values || res.values.length < 2) return;
+    var tmr = L.addDaysYmd(L.todayNY(), 1);
+    var vm = L.parsePlan(res.values, { today: tmr });
+    if (!vm.meta || vm.meta.date !== tmr) return;
+    var c = el('div', 'card rise'); c.style.setProperty('--i', '1');
+    c.appendChild(el('h1', '', 'Tomorrow, ' + vm.meta.weekday));
+    c.appendChild(el('p', 'notice', 'Preview: can change after today\'s log and tonight\'s sleep.' + (vm.held ? ' Some items are on hold.' : '')));
+    var items = vm.timeline.filter(function (it) { return it.section === 'SESSION' || it.section === 'MEAL'; });
+    if (!items.length) c.appendChild(el('p', 'notice', 'Nothing planned. Rest day.'));
+    items.forEach(function (it) { var r = el('div', 'row'); r.style.cssText = 'flex-wrap:nowrap;align-items:center'; var tg = el('span', 'tag', it.time || 'Any time'); tg.style.cssText = 'flex:none;white-space:nowrap'; var tt = el('span', '', it.title); tt.style.cssText = 'flex:1;min-width:0'; r.appendChild(tg); r.appendChild(tt); c.appendChild(r); });
+    box.appendChild(c);
+  });
 })();
 </script>
 </body>
