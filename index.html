@@ -1399,7 +1399,16 @@ window.CoachWeekly = module.exports; })();
   S.readWatchToday(L.todayNY()).then(function (r) { applyWatch(r, true); });
   if (location.hash === '#checkin') show('log');
 
-  S.readTodayPlan().then(renderPlan);
+  // After midnight, before the morning run: yesterday's Tomorrow_Plan IS today's plan (a preview). Use it then.
+  S.readTodayPlan().then(function (res) {
+    var vm = res && res.rows && res.rows.length ? L.parsePlan(res.rows, { today: L.todayNY() }) : null;
+    if (res.mode !== 'live' || !vm || !vm.stale) return renderPlan(res);
+    return S.readTomorrowPlan().then(function (t) {
+      var tv = t && t.mode === 'live' && t.values && t.values.length > 1 ? L.parsePlan(t.values, { today: L.todayNY() }) : null;
+      if (tv && tv.meta && !tv.stale) renderPlan({ mode: 'live', rows: t.values, notice: 'Preview made last night. The morning run will update it.' });
+      else renderPlan(res);
+    });
+  });
   // Tomorrow preview (written by the PC runner to Tomorrow_Plan). Shown only when it is really tomorrow's.
   S.readTomorrowPlan().then(function (res) {
     var box = $('tomorrow'); box.textContent = '';
