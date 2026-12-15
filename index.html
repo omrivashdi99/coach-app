@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1712">
 <title>Coach - Today</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -81,24 +82,90 @@
   @keyframes pulse-draw { from { stroke-dashoffset:120; } to { stroke-dashoffset:0; } }
   @media (prefers-reduced-motion: reduce) { .brand .pulse { animation:none; } }
   @media (prefers-reduced-motion: reduce) { .rise, .saved { animation:none; } .choices button { transition:none; } }
+
+  /* ===== v2 layout (the athlete, Dec 15: compact, tomorrow clearly apart, a real tab bar, smooth motion) ===== */
+  main { padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 108px); }
+  .hero { background:none; border:0; padding:6px 2px 2px; margin:0 0 6px; }
+  .hero .top { display:flex; align-items:center; gap:10px; }
+  .hero .brand { margin:0; } .hero .brand svg { width:30px; height:30px; }
+  .hero h1 { font-size:20px; margin:0; flex:1; letter-spacing:-.01em; }
+  .hero .badge { font-size:12px; padding:5px 10px; letter-spacing:.06em; }
+  .hero .row { margin-top:8px; gap:6px; } .hero .tag { font-size:12.5px; padding:4px 10px; color:var(--muted); }
+  .hero .notice { font-size:12.5px; margin:6px 0 0; }
+  .alert { border:1px solid color-mix(in srgb, var(--yellow) 35%, var(--line)); border-left:4px solid var(--yellow); padding:10px 12px; border-radius:14px; font-size:14.5px; margin:8px 0; }
+  .alert b { display:inline; margin-right:6px; }
+  .sect { display:flex; align-items:baseline; justify-content:space-between; margin:16px 2px 8px; }
+  .sect h2 { margin:0; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .sect .count { font-size:12.5px; color:var(--muted); }
+  /* Timeline: one compact row per item on a rail; tap a row to open details */
+  .tl { position:relative; }
+  .tl::before { content:""; position:absolute; left:73px; top:14px; bottom:14px; width:2px; background:var(--line); border-radius:2px; }
+  .item { position:relative; background:transparent; border:0; border-radius:14px; padding:0; margin:2px 0; }
+  .item > button { all:unset; box-sizing:border-box; display:grid; grid-template-columns:60px 26px 1fr 18px; align-items:center; width:100%; min-height:52px; padding:6px 8px 6px 4px; border-radius:14px; cursor:pointer; transition:background .2s; }
+  .item > button:active { background:color-mix(in srgb, var(--card) 80%, transparent); }
+  .item > button:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; }
+  .item .time { font:600 14px/1.15 "Space Grotesk",Inter,sans-serif; color:var(--ink); text-align:right; padding-right:4px; }
+  .item .time small { display:block; font:500 11px Inter,sans-serif; color:var(--muted); }
+  .item .pin { justify-self:center; width:12px; height:12px; border-radius:50%; background:var(--bg); border:2px solid var(--muted); z-index:1; }
+  .item.SESSION .pin { border-color:var(--accent); background:var(--accent); }
+  .item.MEAL .pin { border-color:#E8A05C; }
+  .item.PREVENTION .pin { border-color:#7FB2FF; }
+  .item .title { font-weight:650; font-size:16px; line-height:1.25; }
+  .item .kind { display:block; font-size:11px; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; margin-top:2px; }
+  .item .chev { color:var(--muted); transition:transform .25s cubic-bezier(.2,.8,.2,1); justify-self:end; }
+  .item.open .chev { transform:rotate(90deg); }
+  .item.SESSION > button { background:color-mix(in srgb, var(--accent) 7%, transparent); }
+  .item.next > button { box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .item.next .kind::after { content:" · Next"; color:var(--accent); font-weight:700; }
+  .item.past > button { opacity:.42; } .item.past .pin { background:var(--muted); border-color:var(--muted); }
+  .item .more { margin:0 6px 8px 94px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card); font-size:14.5px; }
+  .item .more:not([hidden]) { animation:open .28s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes open { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  /* Tomorrow: its own panel, separated by a labelled divider */
+  .daybreak { display:flex; align-items:center; gap:10px; margin:26px 2px 10px; color:var(--muted); font:600 12px "Space Grotesk",sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+  .daybreak::before, .daybreak::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, transparent, var(--line), transparent); }
+  .tmr { background:#101D17; border:1px dashed color-mix(in srgb, var(--muted) 35%, transparent); border-radius:20px; padding:14px 14px 8px; }
+  .tmr .hd { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .tmr h3 { margin:0; font:700 17px "Space Grotesk",sans-serif; }
+  .chip { font:700 11px Inter,sans-serif; letter-spacing:.08em; text-transform:uppercase; padding:4px 9px; border-radius:999px; background:color-mix(in srgb, var(--muted) 18%, transparent); color:var(--muted); }
+  .tmr .notice { font-size:12.5px; margin:0 0 6px; }
+  .tmr .r { display:grid; grid-template-columns:70px 18px 1fr; align-items:center; min-height:38px; font-size:14.5px; color:var(--muted); }
+  .tmr .r .t { font:600 13px "Space Grotesk",sans-serif; text-align:right; padding-right:4px; color:var(--muted); }
+  .tmr .r .d { justify-self:center; width:8px; height:8px; border-radius:50%; background:var(--line); }
+  .tmr .r.SESSION { color:var(--ink); } .tmr .r.SESSION .d { background:var(--accent); }
+  .tmr .r.MEAL .d { background:#E8A05C; }
+  /* Tab bar: floating glass bar, icon + label, a sliding pill under the active tab */
+  nav { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 10px); max-width:536px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr);
+        padding:6px; border-radius:24px; background:rgba(22,36,29,.72); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
+        border:1px solid rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); z-index:10; }
+  nav .pill { position:absolute; top:6px; bottom:6px; left:6px; width:calc((100% - 12px) / 4); border-radius:18px; background:color-mix(in srgb, var(--accent) 16%, transparent);
+        transition:transform .38s cubic-bezier(.3,1.3,.5,1); pointer-events:none; }
+  nav button { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 0 7px; font:600 11.5px Inter,sans-serif; letter-spacing:.02em; color:var(--muted); background:none; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:color .25s; }
+  nav button svg { width:23px; height:23px; transition:transform .3s cubic-bezier(.3,1.3,.5,1); }
+  nav button[aria-selected="true"] { color:var(--accent); }
+  nav button[aria-selected="true"] svg { transform:translateY(-1px) scale(1.06); }
+  nav button:active svg { transform:scale(.9); }
+  /* Switching tabs: the new screen fades up */
+  .view-in { animation:viewin .32s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes viewin { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .view-in, .item .more:not([hidden]) { animation:none; } nav .pill, nav button svg, .item .chev { transition:none; } }
   [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
   <section id="view-today">
-    <div class="card" id="top">
-      <div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>COACH</div>
-      <h1 id="day">Loading today...</h1>
-      <div class="row"><span id="zone" class="badge UNKNOWN">-</span><span id="md" class="tag" hidden></span><span id="week" class="tag" hidden></span></div>
+    <div class="hero" id="top">
+      <div class="top"><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><span id="zone" class="badge UNKNOWN">-</span></div>
+      <div class="row"><span id="week" class="tag" hidden></span><span id="md" class="tag" hidden></span></div>
       <p id="notice" class="notice"></p>
     </div>
     <div id="problems"></div>
     <div id="alerts"></div>
-    <h2 id="tl-head" hidden>Today's timeline</h2>
-    <div id="timeline"></div>
+    <div class="sect" id="tl-head" hidden><h2>Today</h2><span class="count" id="tl-count"></span></div>
+    <div id="timeline" class="tl"></div>
+    <p class="notice" id="tap-hint" hidden style="font-size:12.5px;margin:6px 4px">Tap a row for details and the source.</p>
     <div id="tomorrow"></div>
-    <p class="notice" id="tap-hint" hidden>Tap any item for details and source.</p>
   </section>
 
   <section id="view-week" hidden>
@@ -165,11 +232,12 @@
     </div>
   </section>
 </main>
-<nav>
-  <button id="tab-today" aria-selected="true">Today</button>
-  <button id="tab-week" aria-selected="false">Week</button>
-  <button id="tab-log" aria-selected="false">Log</button>
-  <button id="tab-more" aria-selected="false">Progress</button>
+<nav role="tablist" aria-label="Screens">
+  <span class="pill" id="nav-pill" aria-hidden="true"></span>
+  <button id="tab-today" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
+  <button id="tab-week" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</button>
+  <button id="tab-log" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Log</button>
+  <button id="tab-more" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/></svg>Progress</button>
 </nav>
 
 <script>window.COACH_SAMPLE_PLAN = {"values":[["Section","Time","Title","Details","Source","Status"]]};</script>
@@ -1121,6 +1189,22 @@ window.CoachWeekly = module.exports; })();
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   var KIND = { SESSION: 'Session', PREVENTION: 'Injury prevention', MEAL: 'Meal' };
 
+  // Time helpers for the compact timeline ("7:35 AM-8:11 AM" -> big "7:35", small "-8:11 AM").
+  function splitTime(t) {
+    var m = String(t || '').match(/^(\d{1,2}:\d{2})\s*([AP]M)?(?:\s*-\s*(\d{1,2}:\d{2})\s*([AP]M))?/i);
+    if (!m) return { big: t ? t : 'Any', small: t ? '' : 'time' };
+    return { big: m[1], small: m[3] ? '\u2013' + m[3] + ' ' + m[4].toUpperCase() : (m[2] || '').toUpperCase(), ap: (m[2] || m[4] || '').toUpperCase() };
+  }
+  function minsOf(hm, ap) { var p = hm.split(':'), h = Number(p[0]) % 12 + (/PM/i.test(ap) ? 12 : 0); return h * 60 + Number(p[1]); }
+  function endMins(t) {   // end of a range, or the start of a single time; null if no time
+    var m = String(t || '').match(/^(\d{1,2}:\d{2})\s*([AP]M)?(?:\s*-\s*(\d{1,2}:\d{2})\s*([AP]M))?/i);
+    if (!m) return null; return m[3] ? minsOf(m[3], m[4]) : minsOf(m[1], m[2] || 'AM');
+  }
+  function nowMinsNY() { var p = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false }).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  var CHEV = function () { var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('width', '16'); sv.setAttribute('height', '16'); sv.setAttribute('class', 'chev'); sv.setAttribute('aria-hidden', 'true');
+    var pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', 'M9 6l6 6-6 6'); pa.setAttribute('fill', 'none'); pa.setAttribute('stroke', 'currentColor'); pa.setAttribute('stroke-width', '2.2'); pa.setAttribute('stroke-linecap', 'round'); sv.appendChild(pa); return sv; };
+  function shortDate(ymd) { var d = new Date(ymd + 'T12:00:00Z'); return isNaN(d) ? ymd : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+
   function renderPlan(res) {
     var vm = L.parsePlan(res.rows, { today: L.todayNY() });
     if (!vm.stale) showPlanned(vm);
@@ -1128,28 +1212,33 @@ window.CoachWeekly = module.exports; })();
     var probs = $('problems'); probs.textContent = '';
     vm.errors.forEach(function (e) { probs.appendChild(el('div', 'card error', e)); });
     if (!vm.meta) { $('day').textContent = res.mode === 'error' ? 'Could not load today' : 'No plan for today'; return; }
-    $('day').textContent = vm.meta.weekday + ' ' + vm.meta.date + (vm.held ? ' - plan on hold' : '');
+    $('day').textContent = shortDate(vm.meta.date) + (vm.held ? ' · on hold' : '');
     var z = $('zone'); z.className = 'badge ' + vm.meta.zone; z.textContent = vm.meta.zone;
     if (vm.meta.md) { $('md').hidden = false; $('md').textContent = vm.meta.md; }
     if (vm.meta.week !== null) { $('week').hidden = false; $('week').textContent = 'Week ' + vm.meta.week + (vm.meta.lighter ? ' (lighter)' : ''); }
 
     var al = $('alerts'); al.textContent = '';
     L.alertRows(vm).forEach(function (a) {
-      var c = el('div', 'card alert ' + a.kind);
-      c.appendChild(el('b', '', a.kind === 'CHECK' ? 'CHECK - ' + (a.row.title || 'rule failed') : 'Heads up' + (a.row.title ? ': ' + a.row.title : '')));
+      var c = el('div', 'card alert rise ' + a.kind);
+      c.appendChild(el('b', '', a.kind === 'CHECK' ? 'CHECK - ' + (a.row.title || 'rule failed') : (a.row.title ? a.row.title + ':' : 'Heads up:')));
       c.appendChild(el('span', '', a.row.details));
       al.appendChild(c);
     });
 
     var tl = $('timeline'); tl.textContent = '';
     $('tl-head').hidden = $('tap-hint').hidden = vm.timeline.length === 0;
+    var nSess = vm.timeline.filter(function (x) { return x.section === 'SESSION'; }).length;
+    $('tl-count').textContent = nSess + (nSess === 1 ? ' session' : ' sessions') + ' · ' + vm.timeline.filter(function (x) { return x.section === 'MEAL'; }).length + ' meals';
+    var isToday = vm.meta.date === L.todayNY(), now = nowMinsNY(), nextDone = false;
     vm.timeline.forEach(function (it) {
-      var b = el('div', 'item rise'); b.style.setProperty('--i', String(tl.children.length));
+      var b = el('div', 'item rise ' + it.section); b.style.setProperty('--i', String(Math.min(tl.children.length, 10)));
+      var em = endMins(it.time);
+      if (isToday && em !== null) { if (em < now) b.classList.add('past'); else if (!nextDone) { b.classList.add('next'); nextDone = true; } }
       var head = el('button', ''); head.type = 'button'; head.setAttribute('aria-expanded', 'false');
-      head.style.cssText = 'all:unset;display:block;width:100%;cursor:pointer';
-      head.appendChild(el('div', 'kind', KIND[it.section] || it.section));
-      head.appendChild(el('div', 'time', it.time || 'Any time'));
-      head.appendChild(el('div', 'title', it.title));
+      var tm = splitTime(it.time), tc = el('div', 'time', tm.big); tc.appendChild(el('small', '', tm.small));
+      head.appendChild(tc); head.appendChild(el('span', 'pin'));
+      var tx = el('div', 'title', it.title); tx.appendChild(el('span', 'kind', KIND[it.section] || it.section)); head.appendChild(tx);
+      head.appendChild(CHEV());
       b.appendChild(head);
       var more = el('div', 'more'); more.hidden = true;
       if (it.section === 'MEAL') {
@@ -1183,7 +1272,7 @@ window.CoachWeekly = module.exports; })();
       }
       if (it.source) more.appendChild(el('div', 'src', 'Source: ' + it.source));
       b.appendChild(more);
-      head.addEventListener('click', function () { more.hidden = !more.hidden; head.setAttribute('aria-expanded', String(!more.hidden)); });
+      head.addEventListener('click', function () { more.hidden = !more.hidden; b.classList.toggle('open', !more.hidden); head.setAttribute('aria-expanded', String(!more.hidden)); });
       tl.appendChild(b);
     });
   }
@@ -1330,8 +1419,12 @@ window.CoachWeekly = module.exports; })();
       box.appendChild(c);
     });
   }
+  var TABS = ['today', 'week', 'log', 'more'], current = 'today';
   function show(which) {
-    ['today', 'week', 'log', 'more'].forEach(function (w) { $('view-' + w).hidden = which !== w; var t = $('tab-' + w); if (t) t.setAttribute('aria-selected', String(which === w)); });
+    var changed = which !== current; current = which;
+    TABS.forEach(function (w) { $('view-' + w).hidden = which !== w; var t = $('tab-' + w); if (t) t.setAttribute('aria-selected', String(which === w)); });
+    $('nav-pill').style.transform = 'translateX(' + (TABS.indexOf(which) * 100) + '%)';
+    var v = $('view-' + which); if (changed) { v.classList.remove('view-in'); void v.offsetWidth; v.classList.add('view-in'); window.scrollTo(0, 0); }
     if (which === 'more' && !moreLoaded) { moreLoaded = true; loadMore(); }
     if (which === 'week' && !weekLoaded) { weekLoaded = true; S.readWeek(L.todayNY()).then(renderWeek); }
   }
@@ -1370,12 +1463,13 @@ window.CoachWeekly = module.exports; })();
     var tmr = L.addDaysYmd(L.todayNY(), 1);
     var vm = L.parsePlan(res.values, { today: tmr });
     if (!vm.meta || vm.meta.date !== tmr) return;
-    var c = el('div', 'card rise'); c.style.setProperty('--i', '1');
-    c.appendChild(el('h1', '', 'Tomorrow, ' + vm.meta.weekday));
-    c.appendChild(el('p', 'notice', 'Preview: can change after today\'s log and tonight\'s sleep.' + (vm.held ? ' Some items are on hold.' : '')));
+    box.appendChild(el('div', 'daybreak rise', 'Tomorrow'));
+    var c = el('div', 'tmr rise'); c.style.setProperty('--i', '1');
+    var hd = el('div', 'hd'); hd.appendChild(el('h3', '', vm.meta.weekday + ', ' + shortDate(vm.meta.date).replace(/^\w+, /, ''))); hd.appendChild(el('span', 'chip', 'Preview')); c.appendChild(hd);
+    c.appendChild(el('p', 'notice', 'Can still change after today\'s log and tonight\'s sleep.' + (vm.held ? ' Some items are on hold.' : '')));
     var items = vm.timeline.filter(function (it) { return it.section === 'SESSION' || it.section === 'MEAL'; });
     if (!items.length) c.appendChild(el('p', 'notice', 'Nothing planned. Rest day.'));
-    items.forEach(function (it) { var r = el('div', 'row'); r.style.cssText = 'flex-wrap:nowrap;align-items:center'; var tg = el('span', 'tag', it.time || 'Any time'); tg.style.cssText = 'flex:none;white-space:nowrap'; var tt = el('span', '', it.title); tt.style.cssText = 'flex:1;min-width:0'; r.appendChild(tg); r.appendChild(tt); c.appendChild(r); });
+    items.forEach(function (it) { var r = el('div', 'r ' + it.section), tm = splitTime(it.time); r.appendChild(el('span', 't', tm.big + (tm.ap ? ' ' + tm.ap : ''))); r.appendChild(el('span', 'd')); r.appendChild(el('span', '', it.title)); c.appendChild(r); });
     box.appendChild(c);
   });
 })();
