@@ -1708,8 +1708,16 @@ window.CoachWeekly = module.exports; })();
   // from rewards.filmDates). Check-ins, research picks and a rest tap alone do not count. No automatic weekly freeze:
   // a day with nothing physical puts the fire out, unless an earned streak shield covers it. Saturday (Shabbat) counts by itself.
   function isActiveRow(r) { return !!str(r.WorkoutCategory); }
+  function isRestDayRow(r) { return /^rest day$/i.test(str(r.SessionDetails)) && !str(r.WorkoutCategory); }
+  // A day keeps the fire with a logged session. On a rest day (the athlete, Dec 17) it takes at least 15 min of recovery or stretching.
   function activeSet(rows, extraDates) {
-    var a = {}; (rows || []).forEach(function (r) { var d = normDate(r.Date); if (d && isActiveRow(r)) a[d] = true; });
+    var a = {}, rest = {}, hrs = {};
+    (rows || []).forEach(function (r) {
+      var d = normDate(r.Date); if (!d) return;
+      if (isRestDayRow(r)) rest[d] = true;
+      if (isActiveRow(r)) { a[d] = true; hrs[d] = (hrs[d] || 0) + (num(r.WorkHours) || 0); }
+    });
+    Object.keys(rest).forEach(function (d) { if (a[d] && hrs[d] < 0.25 - 1e-9) delete a[d]; });
     (extraDates || []).forEach(function (d) { var x = normDate(d); if (x) a[x] = true; });
     return a;
   }
