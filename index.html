@@ -1779,6 +1779,8 @@ window.CoachSkills = module.exports; })();
 //   PRIZE <prize id>  prize bought in the shop
 // Rules:
 //  - Quests never add training volume: they reward logging, sleep and doing the coach's own plan.
+//  - Rest days earn no coins (the athlete, Dec 17): a "Rest day" row keeps the streak fire but pays nothing and
+//    does not count toward a quest. The morning check-in and a research pick still pay on a rest day.
 //  - Saturday (Shabbat) has no quests and is never needed for a weekly quest. Missed quests only miss coins.
 //  - Coins count from GAME_START only, so old logs earn nothing.
 //  - Real prizes are capped at REAL_BUDGET_PER_MONTH dollars on average (months counted from GAME_START).
@@ -1821,8 +1823,9 @@ window.CoachSkills = module.exports; })();
   function byDate(rows) { var m = {}; (rows || []).forEach(function (r) { var d = nd(r.Date); if (d) (m[d] = m[d] || []).push(r); }); return m; }
 
   var INPUT_COLS = ['SleepHours', 'SleepQuality', 'RPE', 'WorkHours', 'Soreness', 'WorkoutCategory', 'SessionDetails'];
-  function isLog(r) { return INPUT_COLS.some(function (c) { return str(r[c]); }); }
-  function isTrainingOrRest(r) { return !!str(r.WorkoutCategory) || /^rest day$/i.test(str(r.SessionDetails)); }
+  function isRestRow(r) { return /^rest day$/i.test(str(r.SessionDetails)) && !str(r.WorkoutCategory); }
+  function isLog(r) { return !isRestRow(r) && INPUT_COLS.some(function (c) { return str(r[c]); }); }
+  function isTraining(r) { return !!str(r.WorkoutCategory); }
   function isCheckIn(r) { return num(r.SleepHours) !== null; }
 
   // ---------------- daily ----------------
@@ -1832,7 +1835,7 @@ window.CoachSkills = module.exports; })();
     var rows = byDate(daily)[ymd] || [];
     var picked = (gameLog || []).some(function (g) { return nd(g.Date) === ymd && str(g.Type).toUpperCase() === 'PICK' && str(g.Item); });
     var qs = [
-      { id: 'D-LOG', label: 'Log today\'s training, or tap Rest day', coins: COINS.daily, done: rows.some(isTrainingOrRest) },
+      { id: 'D-LOG', label: 'Train and log it', coins: COINS.daily, done: rows.some(isTraining) },
       { id: 'D-CHECK', label: 'Morning check-in (sleep and soreness)', coins: COINS.daily, done: rows.some(isCheckIn) },
       { id: 'D-RESEARCH', label: 'Pick a research task (6 AM quest or a 1 PM option)', coins: COINS.research, done: picked }
     ];
@@ -2469,7 +2472,7 @@ window.CoachSkills = module.exports; })();
       var done = dq.quests.filter(function (q) { return q.done; }).length;
       $('h-qcount').textContent = "Today's quests " + done + '/3'; $('h-qcoins').textContent = '+' + dq.earned + ' today';
       requestAnimationFrame(function () { $('h-ring').style.strokeDashoffset = String(94.2 * (1 - done / 3)); });
-      var SHORT = { 'D-LOG': ['Train or rest', 'log'], 'D-CHECK': ['Check-in', 'log'], 'D-RESEARCH': ['Research pick', 'skills'] };
+      var SHORT = { 'D-LOG': ['Train', 'log'], 'D-CHECK': ['Check-in', 'log'], 'D-RESEARCH': ['Research pick', 'skills'] };
       dq.quests.forEach(function (q) {
         var c = el('button', 'qchip' + (q.done ? ' done' : '')); c.type = 'button'; c.appendChild(el('b', '', SHORT[q.id][0])); c.appendChild(el('span', '', q.done ? 'Done' : 'Tap to do it')); c.appendChild(el('span', 'c', '+' + q.coins));
         c.addEventListener('click', function () { show(SHORT[q.id][1]); if (q.id === 'D-RESEARCH') setTimeout(function () { var r = $('sk-research'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700); });
