@@ -180,6 +180,37 @@
   .prize { all:unset; box-sizing:border-box; border:1px solid var(--line); border-radius:14px; padding:10px; background:var(--card); font-size:13.5px; cursor:pointer; min-height:72px; display:grid; gap:4px; }
   .prize:focus-visible { outline:3px solid var(--accent); } .prize b { font:700 14px "Space Grotesk",sans-serif; } .prize .c { color:#F2B705; font-weight:700; }
   .prize.own { border-color:var(--accent); } .prize.no { opacity:.55; } .prize.arm { border-color:#F2B705; background:color-mix(in srgb,#F2B705 14%,var(--card)); }
+  /* Home: game card on top of today's schedule */
+  .pcard { all:unset; box-sizing:border-box; width:100%; cursor:pointer; display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto auto; gap:6px 12px; align-items:center;
+    background:radial-gradient(120% 90% at 0% 0%, color-mix(in srgb,var(--accent) 22%,transparent), transparent 55%), linear-gradient(150deg,#1F3428,#14231B);
+    border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line)); border-radius:24px; padding:14px 16px 10px; margin:4px 0 10px; transition:transform .15s cubic-bezier(.2,.8,.2,1); position:relative; overflow:hidden; }
+  .pcard::after { content:""; position:absolute; inset:0; background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.10) 50%,transparent 60%); transform:translateX(-100%); animation:shine 3.2s ease-in-out 1.2s 1; pointer-events:none; }
+  @keyframes shine { to { transform:translateX(100%); } }
+  .pcard:active, .qchip:active, .nextup:active, .fchip:active { transform:scale(.97); }
+  .pcard:focus-visible, .qchip:focus-visible, .nextup:focus-visible, .fchip:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .h-ovr { display:grid; justify-items:center; } .h-ovr b { font:700 50px/1 "Space Grotesk",sans-serif; color:var(--accent); } .h-ovr small { font:600 11px Inter,sans-serif; letter-spacing:.14em; color:var(--muted); }
+  .h-rank { display:grid; justify-items:center; gap:4px; } .h-rank svg { width:50px; height:57px; filter:drop-shadow(0 4px 10px rgba(0,0,0,.35)); } .h-rank b { font:700 16px "Space Grotesk",sans-serif; } .h-rank small { font-size:11.5px; color:var(--muted); text-align:center; }
+  .h-side { display:grid; justify-items:center; gap:6px; } .h-side .fire svg { width:32px; height:42px; } .h-side .fire b { display:block; text-align:center; }
+  .h-coins { font:700 13px "Space Grotesk",sans-serif; color:#F2B705; padding:3px 9px; border-radius:999px; background:color-mix(in srgb,#F2B705 14%,transparent); } .h-coins::before { content:"● "; }
+  .h-foot { grid-column:1 / -1; display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent); padding-top:7px; } .h-foot span:last-child { color:var(--accent); font-weight:700; }
+  .qstrip { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:10px 12px; margin:0 0 10px; }
+  .qhead { display:flex; align-items:center; gap:10px; margin-bottom:8px; } .qhead .ring { width:30px; height:30px; } .qhead b { flex:1; font:700 15px "Space Grotesk",sans-serif; }
+  #h-ring { transition:stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1); }
+  .qchips { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .qchip { all:unset; box-sizing:border-box; cursor:pointer; display:grid; gap:2px; padding:8px; min-height:64px; border-radius:14px; border:1px solid var(--line); background:#14231B; font-size:12.5px; line-height:1.25; transition:transform .15s; }
+  .qchip b { font-size:13px; } .qchip .c { color:#F2B705; font-weight:700; font-size:12px; }
+  .qchip.done { border-color:color-mix(in srgb,var(--accent) 60%,var(--line)); background:color-mix(in srgb,var(--accent) 10%,#14231B); } .qchip.done b::before { content:"✓ "; color:var(--accent); }
+  .nextup { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:12px 14px; margin:0 0 10px; border-radius:18px;
+    background:color-mix(in srgb,var(--accent) 12%,var(--card)); border:1.5px solid var(--accent); transition:transform .15s; }
+  .nextup .k { font:700 11px Inter,sans-serif; letter-spacing:.1em; color:var(--accent); text-transform:uppercase; } .nextup .t { font-weight:700; font-size:16px; } .nextup .w { font-size:12.5px; color:var(--muted); }
+  .nextup .cd { font:700 18px "Space Grotesk",sans-serif; color:var(--accent); text-align:right; } .nextup .cd small { display:block; font:500 11px Inter,sans-serif; color:var(--muted); }
+  .focus { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 0 6px; scrollbar-width:none; }
+  .fchip { all:unset; box-sizing:border-box; cursor:pointer; flex:0 0 auto; min-width:128px; padding:8px 10px; border-radius:14px; background:var(--card); border:1px solid var(--line); font-size:12.5px; transition:transform .15s; }
+  .fchip b { display:flex; justify-content:space-between; font-size:13px; } .fchip .trk { margin-top:6px; height:6px; }
+  .nextup .ndot { width:12px; height:12px; border-radius:50%; background:var(--accent); animation:beat 1.6s ease-out infinite; }
+  @keyframes beat { 0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent); } 100% { box-shadow:0 0 0 12px transparent; } }
+  .h-note { font-size:12px; margin:0 4px 6px; }
+  .item.flash > button { animation:flash 1.2s ease-out 1; } @keyframes flash { 0%,40% { box-shadow:inset 0 0 0 3px var(--accent); } 100% { box-shadow:inset 0 0 0 1.5px var(--accent); } }
   .sk-hero.skin-gold { background:linear-gradient(135deg,#3a2c05,#6b5310 45%,#2a2006); } .sk-hero.skin-midnight { background:linear-gradient(135deg,#0b1030,#1b2560); } .sk-hero.skin-neon { background:linear-gradient(135deg,#0d1712,#123d2a 50%,#3d0f4a); }
   .grp { font:600 12px "Space Grotesk",sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:16px 4px 6px; }
   .attr { all:unset; box-sizing:border-box; display:grid; grid-template-columns:112px 1fr 34px; gap:10px; align-items:center; width:100%; min-height:44px; padding:4px 6px; border-radius:12px; cursor:pointer; }
@@ -210,7 +241,7 @@
   .slide-r { animation:slr .34s cubic-bezier(.2,.8,.2,1) both; } .slide-l { animation:sll .34s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes slr { from { opacity:.2; transform:translateX(36px); } to { opacity:1; transform:none; } }
   @keyframes sll { from { opacity:.2; transform:translateX(-36px); } to { opacity:1; transform:none; } }
-  @media (prefers-reduced-motion: reduce) { .slide-r, .slide-l, .glow, .fire.on .fl, .fire.on .fi { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .slide-r, .slide-l, .glow, .fire.on .fl, .fire.on .fi, .pcard::after, .nextup .ndot, .item.flash > button { animation:none; } }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -222,12 +253,28 @@
       <div class="row"><span id="week" class="tag" hidden></span><span id="md" class="tag" hidden></span></div>
       <p id="notice" class="notice"></p>
     </div>
+    <div class="home" id="home" hidden>
+      <button class="pcard" id="h-card" type="button" aria-label="Open your skills">
+        <span class="h-ovr"><b id="h-ovr">-</b><small>OVR</small></span>
+        <span class="h-rank"><svg viewBox="0 0 84 96" aria-hidden="true"><path id="h-badge" d="M42 3l36 14v30c0 24-16 38-36 46C22 85 6 71 6 47V17z" fill="#55655B"/></svg><b id="h-rank">Unranked</b><span class="rline"><i id="h-rline"></i></span><small id="h-rnote"></small></span>
+        <span class="h-side"><span class="fire off" id="h-fire"><svg viewBox="0 0 70 90" aria-hidden="true"><path class="fl" fill="#FF8A1F" d="M35 4C44 24 62 34 62 56a27 27 0 0 1-54 0C8 42 18 34 22 22c3 10 8 14 13 14C31 26 30 14 35 4z"/><path class="fi" fill="#FFD23F" d="M35 40c6 10 14 14 14 26a14 14 0 0 1-28 0c0-8 6-12 8-18 2 4 4 6 6 6-2-4-2-9 0-14z"/></svg><b id="h-streak">0</b></span><span class="h-coins" id="h-coins">0</span></span>
+        <span class="h-foot"><span id="h-title"></span><span>Skills ›</span></span>
+      </button>
+      <div class="qstrip" id="h-quests">
+        <div class="qhead"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#26382E" stroke-width="4"/><circle id="h-ring" cx="18" cy="18" r="15" fill="none" stroke="#C8F135" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/></svg><b id="h-qcount">Today's quests</b><span class="coins" id="h-qcoins"></span></div>
+        <div class="qchips" id="h-qchips"></div>
+      </div>
+      <button class="nextup" id="h-next" type="button" hidden></button>
+      <p class="notice h-note" id="h-note"></p>
+    </div>
     <div id="streak-warn"></div>
     <div id="problems"></div>
     <div id="alerts"></div>
     <div class="sect" id="tl-head" hidden><h2>Today</h2><span class="count" id="tl-count"></span></div>
     <div id="timeline" class="tl"></div>
     <p class="notice" id="tap-hint" hidden style="font-size:12.5px;margin:6px 4px">Tap a row for details and the source.</p>
+    <div class="sect" id="h-focus-h" hidden><h2>Level up next</h2><span class="count">your lowest ratings</span></div>
+    <div class="focus" id="h-focus" hidden></div>
     <div id="tomorrow"></div>
   </section>
 
@@ -348,7 +395,7 @@
 </main>
 <nav role="tablist" aria-label="Screens">
   <span class="pill" id="nav-pill" aria-hidden="true"></span>
-  <button id="tab-today" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
+  <button id="tab-today" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Home</button>
   <button id="tab-week" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</button>
   <button id="tab-log" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Log</button>
   <button id="tab-more" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/></svg>Progress</button>
@@ -1951,7 +1998,7 @@ window.CoachSkills = module.exports; })();
     $('tl-head').hidden = $('tap-hint').hidden = vm.timeline.length === 0;
     var nSess = vm.timeline.filter(function (x) { return x.section === 'SESSION'; }).length;
     $('tl-count').textContent = nSess + (nSess === 1 ? ' session' : ' sessions') + ' · ' + vm.timeline.filter(function (x) { return x.section === 'MEAL'; }).length + ' meals';
-    var isToday = vm.meta.date === L.todayNY(), now = nowMinsNY(), nextDone = false;
+    var isToday = vm.meta.date === L.todayNY(), now = nowMinsNY(), nextDone = false; homeNext = null;
     vm.timeline.forEach(function (it) {
       var b = el('div', 'item rise ' + it.section); b.style.setProperty('--i', String(Math.min(tl.children.length, 10)));
       var em = endMins(it.time);
@@ -1995,8 +2042,10 @@ window.CoachSkills = module.exports; })();
       if (it.source) more.appendChild(el('div', 'src', 'Source: ' + it.source));
       b.appendChild(more);
       head.addEventListener('click', function () { more.hidden = !more.hidden; b.classList.toggle('open', !more.hidden); head.setAttribute('aria-expanded', String(!more.hidden)); });
+      if (b.classList.contains('next')) homeNext = { it: it, el: b, head: head, more: more };
       tl.appendChild(b);
     });
+    renderNext();
   }
 
   // ---- tap logging: no typing except the 12-min test distance ----
@@ -2097,13 +2146,13 @@ window.CoachSkills = module.exports; })();
     S.appendDailyReport(v.row).then(function (r) {
       out.textContent = r.notice;
       if (r.ok) { btn.classList.remove('saved'); void btn.offsetWidth; btn.classList.add('saved'); }
-      if (r.ok && kind !== 'r') setTimeout(checkStreak, 1500);
+      if (r.ok && kind !== 'r') setTimeout(loadHome, 1500);
       if (r.ok && kind === 's') { btn.disabled = false; btn.textContent = 'Saved. Log another session'; ['category', 'minutes', 'rpe', 'ballConfidence', 'headers'].forEach(function (f) { set(f, ''); }); $('distanceM').value = ''; Array.prototype.forEach.call(document.querySelectorAll('#tests-box input, #card-box input'), function (i) { i.value = ''; }); skillsLoaded = false; }
       else if (r.ok) { btn.textContent = ''; var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); var pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', 'currentColor'); pth.setAttribute('stroke-width', '3'); pth.setAttribute('stroke-linecap', 'round'); svg.appendChild(pth); btn.appendChild(svg); btn.appendChild(document.createTextNode('Saved')); }
       else btn.disabled = false;   // re-enable only on failure (the notice says to check the sheet first if unsure)
     });
   }
-  $('r-send').addEventListener('click', function () { save('r', L.restDay()); skillsLoaded = false; setTimeout(checkStreak, 1500); });
+  $('r-send').addEventListener('click', function () { save('r', L.restDay()); skillsLoaded = false; setTimeout(loadHome, 1500); });
   $('m-send').addEventListener('click', function () {
     save('m', L.morningLog({ sleepHours: st.sleepHours, sleepQuality: st.sleepQuality, soreness: st.soreness, sorenessWhere: st.sorenessWhere }));
   });
@@ -2185,14 +2234,7 @@ window.CoachSkills = module.exports; })();
     var go = el('button', 'tag', 'Log now'); go.type = 'button'; go.style.minHeight = '44px'; go.style.marginTop = '8px'; go.addEventListener('click', function () { show('log'); }); c.appendChild(go);
     b.appendChild(c);
   }
-  function checkStreak() {
-    S.readDaily().then(function (res) {
-      if (res.mode !== 'live') return;
-      var t = L.todayNY(), w = K.streakWarning(K.streak(X.toObjects(res.values), t), t);
-      warnBox('streak-warn', w); warnBox('sk-warn', w);
-    });
-  }
-  checkStreak();
+
 
   // ---- Skills tab: everything computed by CoachSkills.profile (src/skills/game.js, tested). This page only draws it. ----
   var skillsLoaded = false;
@@ -2233,7 +2275,7 @@ window.CoachSkills = module.exports; })();
   function gameSave(row) {
     S.appendGame(row).then(function (res) {
       $('sk-game-note').textContent = res.ok ? (res.mode === 'sample' ? res.notice : '') : 'Not saved: ' + res.notice;
-      if (res.ok) { skState.game = skState.game.concat([row]); armed = null; renderQuests(); }
+      if (res.ok) { skState.game = skState.game.concat([row]); armed = null; renderQuests(); loadHome(); }
     });
   }
   function renderQuests() {
@@ -2375,6 +2417,80 @@ window.CoachSkills = module.exports; })();
     s.addEventListener('click', close); setTimeout(close, 2600);
   }
 
+
+  // ---- Home (Dec 17): game card, today's quests, next up, level-up chips, then today's schedule. ----
+  // Numbers come from CoachSkills / CoachRewards (tested); this only draws them. Tap anything to go deeper.
+  var homeNext = null;
+  function renderNext() {
+    var n = $('h-next'); if (!n) return;
+    if (!homeNext) { n.hidden = true; return; }
+    var it = homeNext.it, start = L.startMinutes(String(it.time).split('-')[0]), now = nowMinsNY();
+    n.textContent = ''; n.hidden = false;
+    var left = el('span'); left.appendChild(el('span', 'k', 'Next up · ' + (KIND[it.section] || it.section)));
+    left.appendChild(el('div', 't', it.title)); left.appendChild(el('div', 'w', it.time + ' · tap for details'));
+    n.appendChild(el('span', 'ndot')); n.appendChild(left);
+    var cd = el('span', 'cd');
+    if (start === null) cd.textContent = ''; else if (start <= now) { cd.textContent = 'Now'; cd.appendChild(el('small', '', 'in progress')); }
+    else { var m = start - now; cd.textContent = m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; cd.appendChild(el('small', '', 'to go')); }
+    n.appendChild(cd);
+  }
+  $('h-next').addEventListener('click', function () {
+    if (!homeNext) return;
+    if (homeNext.more.hidden) homeNext.head.click();
+    homeNext.el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+    homeNext.el.classList.remove('flash'); void homeNext.el.offsetWidth; homeNext.el.classList.add('flash');
+  });
+  setInterval(renderNext, 60000);
+  $('h-card').addEventListener('click', function () { show('skills'); });
+
+  function loadHome() {
+    S.readDaily().then(function (res) {
+      var live = res.mode === 'live', rows = live ? X.toObjects(res.values) : SAMPLE_ROWS, today = live ? L.todayNY() : '2027-01-04';
+      if (live) { var w0 = K.streakWarning(K.streak(rows, today), today); warnBox('streak-warn', w0); warnBox('sk-warn', w0); }
+      S.readGame().then(function (g) { renderHome(K.profile(rows, { today: today, library: window.COACH_LIBRARY || [] }), rows, g.rows, today, live, g.notice); });
+    });
+  }
+  function renderHome(p, rows, game, today, live, gameNote) {
+    $('home').hidden = false;
+    var o = $('h-ovr'), was = live ? seen('home.ovr') : undefined;
+    if (p.ovr === null) o.textContent = '-'; else { countUp(o, typeof was === 'number' ? was : 0, p.ovr, 800); if (typeof was === 'number' && p.ovr > was) { o.classList.remove('glow'); void o.offsetWidth; o.classList.add('glow'); } if (live) seen('home.ovr', p.ovr); }
+    var m = p.match; $('h-rank').textContent = m.rank; $('h-badge').setAttribute('fill', RANK_COLOR[m.rank] || '#55655B');
+    $('h-rnote').textContent = m.rank === 'Unranked' ? (m.placementLeft ? m.placementLeft + ' placement left' : 'Log 3 matches') : (m.next ? 'next: ' + m.next : 'Top rank');
+    anim($('h-rline'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + (m.progress === null ? 0 : m.progress) + ')' }], { duration: 900, delay: 200, easing: EASE, fill: 'forwards' });
+    anim($('h-badge').parentNode, [{ transform: 'scale(.6) rotate(-8deg)' }, { transform: 'scale(1.06)', offset: .7 }, { transform: 'scale(1)' }], { duration: 650, easing: SPRING });
+    $('h-streak').textContent = p.streak.days; $('h-fire').className = 'fire ' + (p.streak.days > 0 ? 'on' : 'off');
+    var Rw2 = window.CoachRewards, w = Rw2 ? Rw2.wallet(rows, game, today) : null;
+    $('h-coins').textContent = w ? w.balance : 0;
+    var t = w && w.titles[w.titles.length - 1]; $('h-title').textContent = t ? Rw2.PRIZE_BY_ID[t].name.replace('Title: ', '') : (p.ovr === null ? 'Log a Skill test to get your OVR' : 'Your player card');
+    // Today's quests: ring + chips (tap = go do it)
+    var dq = Rw2 ? Rw2.dailyQuests(rows, game, today) : null, box = $('h-qchips'); box.textContent = '';
+    if (!dq) { $('h-qcount').textContent = 'Shabbat: no quests today'; $('h-qcoins').textContent = ''; $('h-ring').style.strokeDashoffset = '94.2'; }
+    else {
+      var done = dq.quests.filter(function (q) { return q.done; }).length;
+      $('h-qcount').textContent = "Today's quests " + done + '/3'; $('h-qcoins').textContent = '+' + dq.earned + ' today';
+      requestAnimationFrame(function () { $('h-ring').style.strokeDashoffset = String(94.2 * (1 - done / 3)); });
+      var SHORT = { 'D-LOG': ['Train or rest', 'log'], 'D-CHECK': ['Check-in', 'log'], 'D-RESEARCH': ['Research pick', 'skills'] };
+      dq.quests.forEach(function (q) {
+        var c = el('button', 'qchip' + (q.done ? ' done' : '')); c.type = 'button'; c.appendChild(el('b', '', SHORT[q.id][0])); c.appendChild(el('span', '', q.done ? 'Done' : 'Tap to do it')); c.appendChild(el('span', 'c', '+' + q.coins));
+        c.addEventListener('click', function () { show(SHORT[q.id][1]); if (q.id === 'D-RESEARCH') setTimeout(function () { var r = $('sk-research'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700); });
+        box.appendChild(c);
+      });
+    }
+    // Level up next: the three lowest rated attributes (tap = Skills)
+    var f = $('h-focus'); f.textContent = '';
+    var rated = p.attributes.filter(function (a) { return a.rating !== null; }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 3);
+    if (rated.length) {
+      rated.forEach(function (a, i) {
+        var c = el('button', 'fchip'); c.type = 'button'; var hb = el('b'); hb.appendChild(el('span', '', a.name)); hb.appendChild(el('span', '', String(a.rating))); c.appendChild(hb);
+        var trk = el('div', 'trk' + (a.provisional ? ' prov' : '')), fi = el('i'); trk.appendChild(fi); c.appendChild(trk);
+        anim(fi, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + a.rating / 100 + ')' }], { duration: 900, delay: 300 + i * 80, easing: SPRING, fill: 'forwards' });
+        c.addEventListener('click', function () { show('skills'); }); f.appendChild(c);
+      });
+    }
+    f.hidden = $('h-focus-h').hidden = !rated.length;
+    $('h-note').textContent = live ? (gameNote || '') : 'SAMPLE player card (not yours): connect your sheet to see your own.';
+  }
+  loadHome();
   var weekLoaded = false;
   function renderWeek(res) {
     $('week-notice').textContent = res.notice || 'From your Google Calendar. Green = coach, orange = team, red = match, blue = class.';
