@@ -2022,7 +2022,7 @@ window.CoachSkills = module.exports; })();
     var rows = byDate(daily)[ymd] || [];
     var picked = (gameLog || []).some(function (g) { return nd(g.Date) === ymd && str(g.Type).toUpperCase() === 'PICK' && str(g.Item); });
     var qs = [
-      { id: 'D-LOG', label: 'Train or recover, and log it', coins: COINS.daily, done: rows.some(isTraining) },
+      { id: 'D-LOG', label: 'Train or recover, and log it', coins: COINS.daily, done: rows.some(isTraining) && !rows.some(isRestRow) },   // the athlete: rest days earn no coins, even with the recovery that keeps the fire
       { id: 'D-CHECK', label: 'Morning check-in (sleep and soreness)', coins: COINS.daily, done: rows.some(isCheckIn) },
       { id: 'D-RESEARCH', label: 'Pick a research task (6 AM quest or a 1 PM option)', coins: COINS.research, done: picked }
     ];
@@ -2038,7 +2038,7 @@ window.CoachSkills = module.exports; })();
     var logged = 0, sleepOk = 0, intervals = 0;
     days.forEach(function (d) {
       var rows = m[d] || [];
-      if (rows.some(isTraining)) logged++;   // a day with a session (training, recovery, stretching)
+      if (rows.some(isTraining) && !rows.some(isRestRow)) logged++;   // a session day (training, recovery, stretching); rest days never pay
       var h = rows.map(function (r) { return num(r.SleepHours); }).filter(function (x) { return x !== null; });
       if (h.length && Math.max.apply(null, h) >= SLEEP_OK_HOURS) sleepOk++;
       intervals += rows.filter(function (r) { return /interval|stamina|tempo/i.test(str(r.WorkoutCategory)); }).length;
