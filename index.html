@@ -211,6 +211,19 @@
   @keyframes beat { 0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent); } 100% { box-shadow:0 0 0 12px transparent; } }
   .h-note { font-size:12px; margin:0 4px 6px; }
   .item.flash > button { animation:flash 1.2s ease-out 1; } @keyframes flash { 0%,40% { box-shadow:inset 0 0 0 3px var(--accent); } 100% { box-shadow:inset 0 0 0 1.5px var(--accent); } }
+  .side .tier { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .sq { border-top:1px solid var(--line); padding:9px 0; } .sq:first-of-type { border-top:0; }
+  .sq > button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; min-height:44px; }
+  .sq b { font-size:14.5px; } .sq .c { font:700 13px "Space Grotesk",sans-serif; color:#F2B705; } .sq.lock { opacity:.5; } .sq.got b::before { content:"✓ "; color:var(--accent); }
+  .sq p { margin:4px 0; font-size:13.5px; color:var(--muted); } .sq textarea { width:100%; min-height:72px; border-radius:12px; border:1px solid var(--line); background:#14231B; color:var(--ink); font:15px Inter,sans-serif; padding:8px; box-sizing:border-box; }
+  .unl { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin:6px 0 12px; }
+  .unl div { border:1px solid var(--line); border-radius:12px; padding:8px; font-size:12.5px; color:var(--muted); background:#14231B; } .unl div b { display:block; color:var(--ink); font-size:13.5px; }
+  .unl div.got { border-color:color-mix(in srgb,var(--accent) 55%,var(--line)); } .unl div.got b::before { content:"✓ "; color:var(--accent); }
+  .unl-h { font:700 12px "Space Grotesk",sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:6px; }
+  .photo { width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid var(--accent); margin-bottom:4px; }
+  .pcard.inform { border-color:#F2B705; background:radial-gradient(120% 90% at 0% 0%, rgba(242,183,5,.35), transparent 55%), linear-gradient(150deg,#3a2c05,#14231B 70%); }
+  .pcard.inform .h-ovr b { color:#F2B705; } .pcard.skin-gold { background:linear-gradient(135deg,#3a2c05,#6b5310 45%,#2a2006); } .pcard.skin-midnight { background:linear-gradient(135deg,#0b1030,#1b2560); } .pcard.skin-neon { background:linear-gradient(135deg,#0d1712,#123d2a 50%,#3d0f4a); }
+  .fire.on.flame-blue svg { filter:hue-rotate(185deg) saturate(1.3); } .fire.on.flame-purple svg { filter:hue-rotate(250deg) saturate(1.4); } .fire.on.flame-white svg { filter:saturate(.15) brightness(1.7); }
   .sk-hero.skin-gold { background:linear-gradient(135deg,#3a2c05,#6b5310 45%,#2a2006); } .sk-hero.skin-midnight { background:linear-gradient(135deg,#0b1030,#1b2560); } .sk-hero.skin-neon { background:linear-gradient(135deg,#0d1712,#123d2a 50%,#3d0f4a); }
   .grp { font:600 12px "Space Grotesk",sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin:16px 4px 6px; }
   .attr { all:unset; box-sizing:border-box; display:grid; grid-template-columns:112px 1fr 34px; gap:10px; align-items:center; width:100%; min-height:44px; padding:4px 6px; border-radius:12px; cursor:pointer; }
@@ -255,7 +268,7 @@
     </div>
     <div class="home" id="home" hidden>
       <button class="pcard" id="h-card" type="button" aria-label="Open your skills">
-        <span class="h-ovr"><b id="h-ovr">-</b><small>OVR</small></span>
+        <span class="h-ovr"><img id="h-photo" class="photo" alt="" hidden><b id="h-ovr">-</b><small id="h-ovr-l">OVR</small></span>
         <span class="h-rank"><svg viewBox="0 0 84 96" aria-hidden="true"><path id="h-badge" d="M42 3l36 14v30c0 24-16 38-36 46C22 85 6 71 6 47V17z" fill="#55655B"/></svg><b id="h-rank">Unranked</b><span class="rline"><i id="h-rline"></i></span><small id="h-rnote"></small></span>
         <span class="h-side"><span class="fire off" id="h-fire"><svg viewBox="0 0 70 90" aria-hidden="true"><path class="fl" fill="#FF8A1F" d="M35 4C44 24 62 34 62 56a27 27 0 0 1-54 0C8 42 18 34 22 22c3 10 8 14 13 14C31 26 30 14 35 4z"/><path class="fi" fill="#FFD23F" d="M35 40c6 10 14 14 14 26a14 14 0 0 1-28 0c0-8 6-12 8-18 2 4 4 6 6 6-2-4-2-9 0-14z"/></svg><b id="h-streak">0</b></span><span class="h-coins" id="h-coins">0</span></span>
         <span class="h-foot"><span id="h-title"></span><span>Skills ›</span></span>
@@ -318,9 +331,12 @@
     <div class="sect"><h2>Quests</h2><span class="count coins" id="sk-coins">0 coins</span></div>
     <div class="card quest" id="sk-daily"></div>
     <div class="card quest" id="sk-research"></div>
+    <div class="card quest side" id="sk-side"></div>
     <div class="card quest" id="sk-weekly"></div>
     <div class="card quest boss" id="sk-boss"></div>
-    <div class="sect"><h2>Prize shop</h2><span class="count" id="sk-budget"></span></div>
+    <div class="sect"><h2>Unlocked</h2><span class="count" id="sk-unl-count"></span></div>
+    <div class="card" id="sk-unlocks"></div>
+    <div class="sect"><h2>Shop</h2><span class="count">save up for these</span></div>
     <p class="notice" id="sk-game-note"></p>
     <div class="shop" id="sk-shop"></div>
     <div id="sk-attrs"></div>
@@ -1621,18 +1637,33 @@ window.CoachWeekly = module.exports; })();
   // ---------------- Streak fire ----------------
   // A day counts if anything was logged that day. Saturday counts by itself (Shabbat, full rest).
   // One freeze per week (Sun-Sat) covers one missed day. Today without a log yet does not break it.
-  function streak(rows, todayYmd) {
+  // shieldDates (optional): dates streak shields were earned (src/skills/rewards.js: one per weekly chest).
+  // When a gap is not covered by that week's freeze, a shield earned on or before the gap covers it.
+  function streak(rows, todayYmd, shieldDates) {
     var logged = {}; (rows || []).forEach(function (r) { var d = normDate(r.Date); if (d) logged[d] = true; });
     var d = todayYmd, n = 0, frozen = {}, freezesUsed = 0, guard = 0;
+    var shields = (shieldDates || []).slice().sort(), usedShield = shields.map(function () { return false; }), shieldsUsed = 0;
+    function takeShield(gap) {   // latest unused shield earned on or before the gap (keeps older ones for older gaps)
+      for (var i = shields.length - 1; i >= 0; i--) if (!usedShield[i] && shields[i] <= gap) { usedShield[i] = true; shieldsUsed++; return true; }
+      return false;
+    }
     if (!logged[d] && weekday(d) !== 6) d = addDays(d, -1);
     while (guard++ < 4000) {
       if (logged[d] || weekday(d) === 6) { n++; d = addDays(d, -1); continue; }
       var wk = weekStart(d);
       if (!frozen[wk] && n > 0) { frozen[wk] = true; freezesUsed++; d = addDays(d, -1); continue; }
+      if (n > 0 && takeShield(d)) { d = addDays(d, -1); continue; }
       break;
     }
     var thisWeekFreeze = !frozen[weekStart(todayYmd)];
-    return { days: n, loggedToday: !!logged[todayYmd], freezeLeftThisWeek: thisWeekFreeze, freezesUsed: freezesUsed };
+    var left = shields.filter(function (x, i) { return !usedShield[i] && x <= todayYmd; }).length;
+    return { days: n, loggedToday: !!logged[todayYmd], freezeLeftThisWeek: thisWeekFreeze, freezesUsed: freezesUsed, shieldsUsed: shieldsUsed, shieldsLeft: left };
+  }
+  // Longest fire ever (for flame-colour unlocks). Same rules as streak(); checks the fire as it stood on each logged day.
+  function bestStreak(rows, todayYmd, shieldDates) {
+    var best = 0, seenD = {};
+    (rows || []).forEach(function (r) { var d = normDate(r.Date); if (d && d <= todayYmd && !seenD[d]) { seenD[d] = true; var k = streak(rows, d, shieldDates).days; if (k > best) best = k; } });
+    return best;
   }
 
   // Warning when today has no log yet (the athlete, Dec 16). null when logged, or on Saturday (Shabbat counts by itself).
@@ -1641,6 +1672,7 @@ window.CoachWeekly = module.exports; })();
     var fire = st.days > 0 ? 'your ' + st.days + '-day fire' : 'a new fire';
     return st.days === 0 ? 'Nothing logged today. Log a session or tap Rest day to start your fire.'
       : st.freezeLeftThisWeek ? 'Nothing logged today. Log a session or tap Rest day, or ' + fire + ' uses this week\'s only freeze.'
+      : st.shieldsLeft ? 'Nothing logged today and this week\'s freeze is used. Log a session or tap Rest day, or ' + fire + ' uses a streak shield (' + st.shieldsLeft + ' left).'
       : 'Nothing logged today and this week\'s freeze is used. Log a session or tap Rest day, or you lose ' + fire + '.';
   }
 
@@ -1678,7 +1710,7 @@ window.CoachWeekly = module.exports; })();
     { id: 'agility', name: 'Agility', ids: ['R40'], priority: 7 },
     { id: 'strength', name: 'Strength and muscle', ids: ['R02', 'R17', 'R18', 'R19', 'R35', 'R36', 'R37'], priority: 8 },
     { id: 'stamina', name: 'Stamina and conditioning', ids: ['R01', 'R08', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R27', 'R28'], priority: 9 },
-    { id: 'recovery', name: 'Recovery and sleep', ids: ['R29', 'R30', 'R31', 'R32', 'R33', 'R34', 'R56'], priority: 10 },
+    { id: 'recovery', name: 'Recovery and sleep', ids: ['R29', 'R30', 'R31', 'R32', 'R33', 'R34', 'R56', 'R71', 'R72'], priority: 10 },
     { id: 'injury', name: 'Injury prevention', ids: ['R03', 'R04', 'R05', 'R06', 'R07', 'R09', 'R10', 'R11', 'R12', 'R13', 'R14', 'R15', 'R16'], priority: 11 }
   ];
   function coachLevel(points) { return points >= 10 ? 4 : points >= 6 ? 3 : points >= 3 ? 2 : points >= 1 ? 1 : 0; }
@@ -1751,7 +1783,7 @@ window.CoachWeekly = module.exports; })();
     var attrs = attributeRatings(tests, match);
     var lastTest = null; parseTests(rows).forEach(function (t) { if (!lastTest || t.date > lastTest) lastTest = t.date; });
     var x = xp(rows, lastTest);
-    var st = today ? streak(rows, today) : { days: 0, loggedToday: false, freezeLeftThisWeek: true, freezesUsed: 0 };
+    var st = today ? streak(rows, today, opts.shieldDates) : { days: 0, loggedToday: false, freezeLeftThisWeek: true, freezesUsed: 0 };
     var brain = coachBrain(opts.library || [], opts.extraIds);
     var ctx = { rows: rows || [], tests: tests, attrs: attrs, match: match, streak: st, brain: brain, questsDone: opts.questsDone || 0, libraryRows: (opts.library || []).length };
     var ach = ACHIEVEMENTS.map(function (a) { return { group: a.group, name: a.name, how: a.how, trackable: !!a.check, unlocked: a.check ? !!a.check(ctx) : false }; });
@@ -1764,7 +1796,7 @@ window.CoachWeekly = module.exports; })();
   var api = { ATTRIBUTES: ATTRIBUTES, TESTS: TESTS, TEST_BY_ID: TEST_BY_ID, CARD: CARD, CARD_LABEL: CARD_LABEL, CARD_POINTS: CARD_POINTS, RANKS: RANKS, XP_MAP: XP_MAP,
     XP_FULL: XP_FULL, XP_DAY_CAP: XP_DAY_CAP, HEADERS_WEEK_CAP: HEADERS_WEEK_CAP, COACH_AREAS: COACH_AREAS, ACHIEVEMENTS: ACHIEVEMENTS,
     e1rm: e1rm, parseTests: parseTests, formatTests: formatTests, targetFor: targetFor, rateValue: rateValue, markerFor: markerFor, testRatings: testRatings,
-    xp: xp, parseCard: parseCard, formatCard: formatCard, matchRating: matchRating, rankFor: rankFor, matches: matches, streak: streak, streakWarning: streakWarning,
+    xp: xp, parseCard: parseCard, formatCard: formatCard, matchRating: matchRating, rankFor: rankFor, matches: matches, streak: streak, bestStreak: bestStreak, streakWarning: streakWarning,
     attributeRatings: attributeRatings, ovr: ovr, coachLevel: coachLevel, coachBrain: coachBrain, profile: profile, normDate: normDate, addDays: addDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachSkills = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -1772,48 +1804,77 @@ window.CoachWeekly = module.exports; })();
 window.CoachSkills = module.exports; })();
 </script>
 <script>
-// Quests, coins and prizes (the athlete, Dec 17; prize answers confirmed Dec 16 7:31 PM NY, research pick = 5 coins).
-// Pure functions: Daily Report rows + Game_Log rows in, quests / coins / shop out. No AI, no clock, no network.
-// Game_Log tab (written by the app, created by the PC runner): Date | Type | Item
-//   PICK  <quest id>  research task picked (6 AM quest or a 1 PM option)
-//   PRIZE <prize id>  prize bought in the shop
-// Rules:
-//  - Quests never add training volume: they reward logging, sleep and doing the coach's own plan.
-//  - Rest days earn no coins (the athlete, Dec 17): a "Rest day" row keeps the streak fire but pays nothing and
-//    does not count toward a quest. The morning check-in and a research pick still pay on a rest day.
-//  - Saturday (Shabbat) has no quests and is never needed for a weekly quest. Missed quests only miss coins.
-//  - Coins count from GAME_START only, so old logs earn nothing.
-//  - Real prizes are capped at REAL_BUDGET_PER_MONTH dollars on average (months counted from GAME_START).
+// Quests, coins, side quests, milestone unlocks and the shop. Pure functions: Daily Report rows + Game_Log
+// rows in, numbers out. No AI, no clock, no network.
+// the athlete's rules (Dec 17): research pick = 5 coins; rest days earn no coins; NO real prizes except two he saves
+// up for (a guilt-free night, a Good Night Out); shields, rerolls, harder challenges and colours are EARNED by
+// milestones, never bought; titles and card skins come from side quests; side quests (up to 2 a day) pay by
+// difficulty and pay double when a research/library.csv row shows the habit helps.
+// Game_Log tab (written by the app, created by the PC runner): Date | Type | Item | Note
+//   PICK  <quest id>        research task picked (Note "reroll" when a quest reroll was used)
+//   SIDE  <side quest id>   side quest done; Note = the athlete's 1-3 line note (the proof)
+//   PRIZE <prize id>        shop item bought
+// Rules: quests never add training volume; no quests, side quests or shop on Saturday (Shabbat); coins count
+// from GAME_START only; missed quests only miss coins.
 (function (root) {
   'use strict';
   var G = (typeof module !== 'undefined' && module.exports) ? require('./game.js') : root.CoachSkills;
 
   var GAME_START = '2026-12-17';
-  var REAL_BUDGET_PER_MONTH = 50;   // dollars (the athlete, Dec 16)
   var COINS = { daily: 10, research: 5, dailyBonus: 10, weekly: 20, chest: 50, boss: 150 };
   var WEEK_LOG_DAYS = 5, WEEK_SLEEP_NIGHTS = 5, SLEEP_OK_HOURS = 7;   // 7 h: R56 (short sleep = under 7 h)
   var WEEK_INTERVALS = 2;   // same target as the weekly review (R01: intervals 2x/week)
   var BOSS_TESTS = 3;       // monthly boss: beat your last result on 3 tests in one test block
+  var SIDE_PER_DAY = 2;     // the athlete: up to 2 side quests a day
+  var TIER_COINS = { easy: 10, medium: 20, hard: 30 };
+  var HARD_UNLOCK = 5;      // hard side quests in an area unlock after 5 done in that area
+  var REROLL_EVERY = 5;     // +1 quest reroll per 5 research picks
 
-  // Prize shop. value = rough real cost in dollars (0 = costs nothing). the athlete can change prices here only.
+  // Shop (the athlete): real rewards he saves up for (boots and the guilt-free night: yes; sauna: no). Limits keep them special.
   var PRIZES = [
-    { id: 'title-wing-wizard', kind: 'title', name: 'Title: Wing Wizard', coins: 150, value: 0 },
-    { id: 'title-engine-room', kind: 'title', name: 'Title: Engine Room', coins: 150, value: 0 },
-    { id: 'title-air-raid', kind: 'title', name: 'Title: Air Raid', coins: 150, value: 0 },
-    { id: 'title-ice-cold', kind: 'title', name: 'Title: Ice Cold', coins: 150, value: 0 },
-    { id: 'title-left-foot-rising', kind: 'title', name: 'Title: Left Foot Rising', coins: 150, value: 0 },
-    { id: 'skin-gold', kind: 'skin', name: 'Card skin: Gold foil', coins: 250, value: 0 },
-    { id: 'skin-midnight', kind: 'skin', name: 'Card skin: Midnight', coins: 250, value: 0 },
-    { id: 'skin-neon', kind: 'skin', name: 'Card skin: Neon', coins: 250, value: 0 },
-    { id: 'real-game-night', kind: 'real', name: 'Guilt-free gaming night or movie', coins: 300, value: 0 },
-    { id: 'real-free-day', kind: 'real', name: 'A planned free day (tell the coach a day ahead)', coins: 500, value: 0 },
-    { id: 'real-sauna', kind: 'real', name: 'Sauna session', coins: 400, value: 20 },
-    { id: 'real-top', kind: 'real', name: 'Training top', coins: 600, value: 30 },
-    { id: 'real-massage', kind: 'real', name: 'Sports massage', coins: 1000, value: 50 },
-    { id: 'real-boots', kind: 'real', name: 'New boots (save up)', coins: 3000, value: 150 }
+    { id: 'guilt-free-night', name: 'Guilt-free night (gaming or a movie)', coins: 300, limit: 'week' },
+    { id: 'good-night-out', name: 'Good Night Out (save up about a month)', coins: 1000, limit: 'month' },
+    { id: 'boots', name: 'New boots (save up a few months)', coins: 3000, limit: 'none' }
   ];
   var PRIZE_BY_ID = {}; PRIZES.forEach(function (p) { PRIZE_BY_ID[p.id] = p; });
-  var CHEST_TITLES = ['title-wing-wizard', 'title-engine-room', 'title-air-raid', 'title-ice-cold', 'title-left-foot-rising'];
+
+  // Side quests. src = library row that shows the habit helps -> coins x2. FLAG text shown next to weak evidence.
+  var WINGERS = ['Messi', 'Olise', 'Dembélé', 'Mbappé'];
+  var STRIKERS = ['Drogba', 'Suárez', 'Lewandowski', 'Kane', 'Haaland'];
+  var SIDE = [
+    { id: 'SQ-FILM-W', area: 'film', tier: 'medium', name: 'Film: winger 1v1s', ask: 'Watch 10 min of {W} beating defenders. Note how he sets up the 1v1, where his first touch goes, and what he does after.' },
+    { id: 'SQ-FILM-S', area: 'film', tier: 'medium', name: 'Film: striker runs', ask: 'Watch 10 min of {S} without the ball. Note when he starts his runs, where he runs (near post, far post, between the centre-backs) and how he loses his marker.' },
+    { id: 'SQ-FILM-H', area: 'film', tier: 'hard', name: 'Film: full half', ask: 'Watch a full half of {W} or {S}. Write 5 moments you can copy, in 3 lines.' },
+    { id: 'SQ-SLEEP-30', area: 'sleep', tier: 'easy', name: 'Phone away 30 min before bed', ask: 'Phone away 30 min before lights out. Note what you did instead.', note: 'R71/R72: in athletes, tablet use before bed did not clearly hurt sleep; using several devices went with more trouble falling asleep. Good habit, not proven, so no double.' },
+    { id: 'SQ-SLEEP-60', area: 'sleep', tier: 'medium', name: 'Phone out of the room 60 min before bed', ask: 'Phone out of the bedroom 60 min before lights out. Note how you fell asleep.', note: 'Same evidence as the 30 min quest: harder, so more coins, but no double.' },
+    { id: 'SQ-SLEEP-H', area: 'sleep', tier: 'hard', name: 'Full night: phone out + 8 h in bed', ask: 'Phone out of the bedroom all night and 8 h in bed. Note when lights went out.' },
+    { id: 'SQ-MIND-IMG', area: 'mind', tier: 'easy', name: 'Imagery before training', ask: 'Before training, 5 min: picture 5 perfect first touches or finishes from your film notes. Note one you will try.', src: 'R41, R42', flag: 'evidence mostly youth players' },
+    { id: 'SQ-MIND-CUE', area: 'mind', tier: 'easy', name: 'One cue word for the session', ask: 'Pick a 2-word instruction cue for today\'s session (like "low and quick") and use it. Note how it went.', src: 'R43', flag: 'not soccer-specific' },
+    { id: 'SQ-MIND-PLAN', area: 'mind', tier: 'medium', name: 'Match or session plan', ask: 'Write your plan: one run you will make, one 1v1 move, one cue word. After, one line on how it went.', src: 'R42', flag: 'mixed ages, direction only' },
+    { id: 'SQ-MIND-H', area: 'mind', tier: 'hard', name: 'Film + imagery combo', ask: 'Watch 5 min of {S} or {W}, then 10 min of imagery copying 3 of his actions. Note the 3 actions.', src: 'R41, R42', flag: 'evidence mostly youth players' }
+  ];
+  var SIDE_BY_ID = {}; SIDE.forEach(function (q) { SIDE_BY_ID[q.id] = q; });
+  function sideCoins(q) { return TIER_COINS[q.tier] * (q.src ? 2 : 1); }
+  function dayNum(ymd) { return Math.floor(Date.parse(ymd + 'T12:00:00Z') / 86400000); }
+  // Today's text for a side quest: players rotate daily (same answer all day).
+  function sideText(q, ymd) { var n = dayNum(ymd); return q.ask.replace('{W}', WINGERS[n % WINGERS.length]).replace('{S}', STRIKERS[n % STRIKERS.length]); }
+
+  // Titles and card skins come from side quests (the athlete). count = side quests done (in an area, or all).
+  var TITLES = [
+    { id: 'title-wing-wizard', name: 'Wing Wizard', how: '5 winger film quests', test: function (c) { return c.byId['SQ-FILM-W'] >= 5; } },
+    { id: 'title-box-predator', name: 'Box Predator', how: '5 striker film quests', test: function (c) { return c.byId['SQ-FILM-S'] >= 5; } },
+    { id: 'title-student', name: 'Student of the Game', how: '15 film quests', test: function (c) { return c.byArea.film >= 15; } },
+    { id: 'title-sleep-monster', name: 'Sleep Monster', how: '10 sleep quests', test: function (c) { return c.byArea.sleep >= 10; } },
+    { id: 'title-ice-veins', name: 'Ice Veins', how: '10 mindset quests', test: function (c) { return c.byArea.mind >= 10; } }
+  ];
+  var SKINS = [
+    { id: 'skin-gold', name: 'Gold foil card', how: '25 side quests', test: function (c) { return c.total >= 25; } },
+    { id: 'skin-midnight', name: 'Midnight card', how: '50 side quests', test: function (c) { return c.total >= 50; } },
+    { id: 'skin-neon', name: 'Neon card', how: 'a hard side quest in film, sleep and mindset', test: function (c) { return c.hard.film && c.hard.sleep && c.hard.mind; } }
+  ];
+  // Flame colours from your longest fire; badge frames from achievements (milestones, not bought).
+  var FLAMES = [{ id: 'flame-blue', name: 'Blue flame', days: 7 }, { id: 'flame-purple', name: 'Purple flame', days: 21 }, { id: 'flame-white', name: 'White-hot flame', days: 50 }];
+  var FRAMES = [{ id: 'frame-gold', name: 'Gold badge frame', ach: 10 }, { id: 'frame-diamond', name: 'Diamond badge frame', ach: 20 }];
 
   function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
   function num(v) { var s = str(v); if (s === '') return null; var n = Number(s); return isFinite(n) ? n : null; }
@@ -1887,49 +1948,137 @@ window.CoachSkills = module.exports; })();
     return out;
   }
 
-  // ---------------- coins, chests, shop ----------------
-  function monthsActive(today) {
-    var a = GAME_START.split('-').map(Number), b = today.split('-').map(Number);
-    return Math.max(1, (b[0] - a[0]) * 12 + (b[1] - a[1]) + 1);
+
+  // ---------------- side quests ----------------
+  function sideRows(gameLog, upTo) {
+    return (gameLog || []).filter(function (g) { return str(g.Type).toUpperCase() === 'SIDE' && SIDE_BY_ID[str(g.Item)] && nd(g.Date) >= GAME_START && (!upTo || nd(g.Date) <= upTo); })
+      .sort(function (a, b) { return nd(a.Date) < nd(b.Date) ? -1 : nd(a.Date) > nd(b.Date) ? 1 : 0; });
   }
-  // -> { earned, spent, balance, owned: [ids], titles: [ids], vouchers, realSpent, realBudget, history }
+  // Paid side quests: max SIDE_PER_DAY a day, a quest id once a day, hard ones only after HARD_UNLOCK in that area,
+  // none on Saturday. -> [{date, id, coins}]
+  function paidSide(gameLog, upTo) {
+    var perDay = {}, seen = {}, doneArea = { film: 0, sleep: 0, mind: 0 }, out = [];
+    sideRows(gameLog, upTo).forEach(function (g) {
+      var d = nd(g.Date), q = SIDE_BY_ID[str(g.Item)];
+      if (weekday(d) === 6 || (perDay[d] || 0) >= SIDE_PER_DAY || seen[d + q.id]) return;
+      if (q.tier === 'hard' && doneArea[q.area] < HARD_UNLOCK) return;
+      perDay[d] = (perDay[d] || 0) + 1; seen[d + q.id] = true; doneArea[q.area]++;
+      out.push({ date: d, id: q.id, area: q.area, tier: q.tier, coins: sideCoins(q) });
+    });
+    return out;
+  }
+  function sideCounts(paid) {
+    var c = { total: paid.length, byArea: { film: 0, sleep: 0, mind: 0 }, byId: {}, hard: {} };
+    SIDE.forEach(function (q) { c.byId[q.id] = 0; });
+    paid.forEach(function (p) { c.byArea[p.area]++; c.byId[p.id]++; if (p.tier === 'hard') c.hard[p.area] = true; });
+    return c;
+  }
+  // Side quests offered today: up to 2 still payable, with today's player names. -> null on Saturday
+  function sideToday(gameLog, ymd) {
+    if (weekday(ymd) === 6) return null;
+    var paid = paidSide(gameLog, ymd), c = sideCounts(paid.filter(function (p) { return p.date < ymd; }));
+    var today = paid.filter(function (p) { return p.date === ymd; });
+    return { left: Math.max(0, SIDE_PER_DAY - today.length), done: today.map(function (p) { return p.id; }),
+      quests: SIDE.map(function (q) {
+        var locked = q.tier === 'hard' && c.byArea[q.area] < HARD_UNLOCK;
+        return { id: q.id, area: q.area, tier: q.tier, name: q.name, ask: sideText(q, ymd), coins: sideCoins(q), src: q.src || '', flag: q.flag || '', note: q.note || '',
+          locked: locked, unlockHow: locked ? (HARD_UNLOCK - c.byArea[q.area]) + ' more ' + q.area + ' quests to unlock' : '', doneToday: today.some(function (p) { return p.id === q.id; }) };
+      }) };
+  }
+  function sideRow(gameLog, id, ymd, note) {
+    var q = SIDE_BY_ID[str(id)], t = sideToday(gameLog, ymd), txt = str(note);
+    if (!q) return { ok: false, errors: ['Unknown side quest.'] };
+    if (!t) return { ok: false, errors: ['No side quests on Shabbat.'] };
+    var x = t.quests.filter(function (z) { return z.id === q.id; })[0];
+    if (x.locked) return { ok: false, errors: ['Locked: ' + x.unlockHow + '.'] };
+    if (x.doneToday) return { ok: false, errors: ['Already done today.'] };
+    if (!t.left) return { ok: false, errors: ['Two side quests a day is the max.'] };
+    var lines = txt.split(/\n/).filter(function (l) { return l.trim(); });
+    if (txt.length < 15) return { ok: false, errors: ['Write a short note (at least one line) as proof.'] };
+    if (lines.length > 3 || txt.length > 400) return { ok: false, errors: ['Keep the note to 3 lines.'] };
+    if (/^[=+\-@]/.test(txt)) return { ok: false, errors: ['The note cannot start with = + - or @.'] };
+    return { ok: true, row: { Date: ymd, Type: 'SIDE', Item: q.id, Note: lines.join(' / ') } };
+  }
+
+  // ---------------- milestones (earned, never bought) ----------------
+  function chestDates(dly, today) {
+    var out = [];
+    for (var w = weekStart(GAME_START); w <= today; w = addDays(w, 7)) {
+      var wq = weeklyQuests(dly, w);
+      if (wq.chest.done) {   // the chest opens on the day the last weekly quest was completed
+        var day = w; for (var i = 0; i < 6; i++) { var d = addDays(w, i); if (d > today) break; if (weeklyQuests(dly.filter(function (r) { return nd(r.Date) <= d; }), w).chest.done) { day = d; break; } }
+        out.push(day);
+      }
+    }
+    return out;
+  }
+  // -> { shieldDates, rerolls, rerollsUsed, hardUnlocked: {film,sleep,mind}, flames, frames, titles, skins, cards }
+  function unlocks(daily, gameLog, today, achievementsUnlocked) {
+    var dly = (daily || []).filter(function (r) { return nd(r.Date) >= GAME_START; });
+    var chests = chestDates(dly, today);
+    var bossDays = bosses(daily).filter(function (b) { return b.beaten && b.date >= GAME_START && b.date <= today; }).map(function (b) { return b.date; });
+    var shieldDates = chests.concat(bossDays).sort();
+    var picks = (gameLog || []).filter(function (g) { return str(g.Type).toUpperCase() === 'PICK' && nd(g.Date) >= GAME_START && nd(g.Date) <= today; });
+    var rerollsUsed = picks.filter(function (g) { return /reroll/i.test(str(g.Note)); }).length;
+    var c = sideCounts(paidSide(gameLog, today));
+    var best = G.bestStreak(daily, today, shieldDates);
+    var ach = achievementsUnlocked || 0;
+    return {
+      shieldDates: shieldDates, rerolls: Math.max(0, Math.floor(picks.length / REROLL_EVERY) - rerollsUsed), rerollsUsed: rerollsUsed,
+      picksToNextReroll: REROLL_EVERY - (picks.length % REROLL_EVERY),
+      hardUnlocked: { film: c.byArea.film >= HARD_UNLOCK, sleep: c.byArea.sleep >= HARD_UNLOCK, mind: c.byArea.mind >= HARD_UNLOCK },
+      bestStreak: best, sideCounts: c,
+      flames: FLAMES.map(function (f) { return { id: f.id, name: f.name, how: f.days + '-day fire', got: best >= f.days }; }),
+      frames: FRAMES.map(function (f) { return { id: f.id, name: f.name, how: f.ach + ' achievements', got: ach >= f.ach }; }),
+      titles: TITLES.map(function (t) { return { id: t.id, name: t.name, how: t.how, got: !!t.test(c) }; }),
+      skins: SKINS.map(function (t) { return { id: t.id, name: t.name, how: t.how, got: !!t.test(c) }; }),
+      cards: specialCards(daily, today)
+    };
+  }
+  // Special player cards (the athlete, Dec 17): In-Form for 7 days after a match rated 8.0+; Hero = goal + assist in one match.
+  function specialCards(daily, today) {
+    var m = G.matches(daily).matches || [], out = { inForm: null, heroes: [] };
+    m.forEach(function (x) {
+      if (x.date > today) return;
+      if (x.rating >= 8.0 && x.date >= addDays(today, -6)) out.inForm = { date: x.date, rating: x.rating };
+      if (x.card.G >= 1 && x.card.A >= 1) out.heroes.push({ date: x.date, rating: x.rating, G: x.card.G, A: x.card.A });
+    });
+    return out;
+  }
+  function rerollRow(u, questId, ymd) {
+    if (!u.rerolls) return { ok: false, errors: ['No reroll yet: ' + u.picksToNextReroll + ' more research picks.'] };
+    var r = pickRow(questId, ymd); if (!r.ok) return r;
+    r.row.Note = 'reroll'; return r;
+  }
+
+  // ---------------- coins and shop ----------------
+  // -> { earned, spent, balance, owned: [ids], history }
   function wallet(daily, gameLog, today) {
     var earned = 0, history = [];
     var dly = (daily || []).filter(function (r) { return nd(r.Date) >= GAME_START; });   // old logs earn nothing
     for (var d = GAME_START; d <= today; d = addDays(d, 1)) {
       var dq = dailyQuests(dly, gameLog, d); if (dq && dq.earned) { earned += dq.earned; history.push({ date: d, what: 'daily', coins: dq.earned }); }
     }
-    var chestTitles = [];
-    for (var w = weekStart(GAME_START); w <= today; w = addDays(w, 7)) {   // paid as soon as done (rows only exist up to today)
+    for (var w = weekStart(GAME_START); w <= today; w = addDays(w, 7)) {
       var wq = weeklyQuests(dly, w);
       if (wq.earned) { earned += wq.earned; history.push({ date: w, what: 'weekly', coins: wq.earned }); }
-      if (wq.chest.done) chestTitles.push(CHEST_TITLES[chestTitles.length % CHEST_TITLES.length]);
     }
-    var bossWins = bosses(daily).filter(function (b) { return b.beaten && b.date >= GAME_START && b.date <= today; });
-    bossWins.forEach(function (b) { earned += COINS.boss; history.push({ date: b.date, what: 'boss', coins: COINS.boss }); });
-    var spent = 0, owned = [], realSpent = 0, vouchersUsed = 0;
-    (gameLog || []).filter(function (g) { return str(g.Type).toUpperCase() === 'PRIZE' && nd(g.Date) <= today; }).forEach(function (g) {
-      var p = PRIZE_BY_ID[str(g.Item)]; if (!p) return;
-      var voucher = /voucher/i.test(str(g.Note || ''));
-      if (voucher) vouchersUsed++; else spent += p.coins;
-      realSpent += p.value; owned.push(p.id);
+    bosses(daily).filter(function (b) { return b.beaten && b.date >= GAME_START && b.date <= today; })
+      .forEach(function (b) { earned += COINS.boss; history.push({ date: b.date, what: 'boss', coins: COINS.boss }); });
+    paidSide(gameLog, today).forEach(function (p) { earned += p.coins; history.push({ date: p.date, what: 'side', coins: p.coins }); });
+    var spent = 0, owned = [];
+    (gameLog || []).filter(function (g) { return str(g.Type).toUpperCase() === 'PRIZE' && nd(g.Date) <= today && PRIZE_BY_ID[str(g.Item)]; }).forEach(function (g) {
+      var p = PRIZE_BY_ID[str(g.Item)]; spent += p.coins; owned.push({ id: p.id, date: nd(g.Date) });
     });
-    var titles = chestTitles.concat(owned.filter(function (id) { return PRIZE_BY_ID[id].kind === 'title'; }));
-    return { earned: earned, spent: spent, balance: earned - spent, owned: owned, titles: titles,
-      vouchers: Math.max(0, bossWins.length - vouchersUsed), realSpent: realSpent,
-      realBudget: monthsActive(today) * REAL_BUDGET_PER_MONTH, history: history };
+    return { earned: earned, spent: spent, balance: earned - spent, owned: owned, history: history };
   }
-  // Can this prize be bought now? -> { ok, reason }
-  function canBuy(w, prizeId, useVoucher) {
+  function canBuy(w, prizeId, ymd) {
     var p = PRIZE_BY_ID[prizeId];
-    if (!p) return { ok: false, reason: 'Unknown prize.' };
-    if ((p.kind === 'title' || p.kind === 'skin') && (w.owned.indexOf(p.id) >= 0 || w.titles.indexOf(p.id) >= 0)) return { ok: false, reason: 'You already have it.' };
-    if (useVoucher) {
-      if (p.kind !== 'real') return { ok: false, reason: 'Boss vouchers are for real prizes.' };
-      if (w.vouchers < 1) return { ok: false, reason: 'No boss voucher yet.' };
-      if (p.value > REAL_BUDGET_PER_MONTH) return { ok: false, reason: 'A voucher covers prizes up to $' + REAL_BUDGET_PER_MONTH + '.' };
-    } else if (w.balance < p.coins) return { ok: false, reason: 'Need ' + (p.coins - w.balance) + ' more coins.' };
-    if (p.value && w.realSpent + p.value > w.realBudget) return { ok: false, reason: 'Over the $' + REAL_BUDGET_PER_MONTH + '-a-month prize budget. Wait for next month.' };
+    if (!p) return { ok: false, reason: 'Not in the shop.' };
+    if (w.balance < p.coins) return { ok: false, reason: 'Need ' + (p.coins - w.balance) + ' more coins.' };
+    var same = w.owned.filter(function (o) { return o.id === p.id; });
+    if (p.limit === 'week' && same.some(function (o) { return weekStart(o.date) === weekStart(ymd); })) return { ok: false, reason: 'Once a week. Next one on Sunday.' };
+    if (p.limit === 'month' && same.some(function (o) { return o.date.slice(0, 7) === ymd.slice(0, 7); })) return { ok: false, reason: 'Once a month.' };
     return { ok: true, reason: '' };
   }
   // Rows the app appends to Game_Log. Refuses anything not in the bank / shop.
@@ -1938,20 +2087,97 @@ window.CoachSkills = module.exports; })();
     if (weekday(ymd) === 6) return { ok: false, errors: ['No quests on Shabbat.'] };
     return { ok: true, row: { Date: ymd, Type: 'PICK', Item: questId, Note: '' } };
   }
-  function prizeRow(w, prizeId, ymd, useVoucher) {
+  function prizeRow(w, prizeId, ymd) {
     if (weekday(ymd) === 6) return { ok: false, errors: ['The shop is closed on Shabbat.'] };
-    var c = canBuy(w, prizeId, useVoucher); if (!c.ok) return { ok: false, errors: [c.reason] };
-    return { ok: true, row: { Date: ymd, Type: 'PRIZE', Item: prizeId, Note: useVoucher ? 'voucher' : '' } };
+    var c = canBuy(w, prizeId, ymd); if (!c.ok) return { ok: false, errors: [c.reason] };
+    return { ok: true, row: { Date: ymd, Type: 'PRIZE', Item: prizeId, Note: '' } };
   }
 
-  var api = { GAME_START: GAME_START, COINS: COINS, PRIZES: PRIZES, PRIZE_BY_ID: PRIZE_BY_ID, CHEST_TITLES: CHEST_TITLES,
-    REAL_BUDGET_PER_MONTH: REAL_BUDGET_PER_MONTH, SLEEP_OK_HOURS: SLEEP_OK_HOURS, GAME_LOG_HEADER: ['Date', 'Type', 'Item', 'Note'],
-    dailyQuests: dailyQuests, weeklyQuests: weeklyQuests, bosses: bosses, wallet: wallet, canBuy: canBuy, pickRow: pickRow, prizeRow: prizeRow };
+  var api = { GAME_START: GAME_START, COINS: COINS, PRIZES: PRIZES, PRIZE_BY_ID: PRIZE_BY_ID, SIDE: SIDE, SIDE_BY_ID: SIDE_BY_ID, TIER_COINS: TIER_COINS,
+    WINGERS: WINGERS, STRIKERS: STRIKERS, TITLES: TITLES, SKINS: SKINS, FLAMES: FLAMES, FRAMES: FRAMES, SIDE_PER_DAY: SIDE_PER_DAY, HARD_UNLOCK: HARD_UNLOCK, REROLL_EVERY: REROLL_EVERY,
+    SLEEP_OK_HOURS: SLEEP_OK_HOURS, GAME_LOG_HEADER: ['Date', 'Type', 'Item', 'Note'],
+    dailyQuests: dailyQuests, weeklyQuests: weeklyQuests, bosses: bosses, wallet: wallet, canBuy: canBuy, pickRow: pickRow, prizeRow: prizeRow,
+    sideCoins: sideCoins, sideText: sideText, paidSide: paidSide, sideToday: sideToday, sideRow: sideRow, unlocks: unlocks, specialCards: specialCards, rerollRow: rerollRow };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachRewards = api;
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
-<script>window.COACH_LIBRARY = [{"id":"R01","rule":"Aerobic intervals 4 x 4 min at 90-95% HRmax, 3 min jog recovery, 2x/week","finding":"VO2max 58.1 -> 64.3 ml/kg/min; match distance +20%; sprints +100%; ball involvements +24% (8 weeks)","population":"19 elite junior male soccer players, 18 y (9 training, 10 control)","brief":"Helgerud et al. Med Sci Sports Exerc 2001","url":"https://pubmed.ncbi.nlm.nih.gov/11689745/"},{"id":"R02","rule":"Heavy half squat 4 x 4 at maximal load, 2x/week, with aerobic intervals","finding":"1RM half squat 116 -> 176 kg (+51.7%); VO2max +8.6%; 10 m sprint -0.06 s; CMJ +3.0 cm (8 weeks)","population":"21 elite male first-league football players, 20-31 y","brief":"Helgerud Rodas Kemi Hoff. Int J Sports Med 2011","url":"https://eprints.gla.ac.uk/57291"},{"id":"R03","rule":"Nordic hamstring programme: 25 sessions in 13 weeks; 2 sets wk1-2, 3 sets from wk3; reps 5,6,6,6-8,8-10 then 10-9-8","finding":"Hamstring injuries 0.25 vs 0.8 per 1000 h; OR 0.282 (95% CI 0.11-0.72)","population":"579 Dutch male amateur soccer players, 18-40 y, cluster RCT","brief":"van der Horst et al. Am J Sports Med 2015 (thesis copy)","url":"https://dspace.library.uu.nl/bitstream/1874/347725/1/vdHorst.pdf"},{"id":"R04","rule":"Copenhagen adduction programme prevents groin problems","finding":"Groin problem prevalence 13.5% vs 21.3%; OR 0.59 (95% CI 0.40-0.86)","population":"652 Norwegian semi-professional male football players, 35 teams, cluster RCT","brief":"Haroy et al. Br J Sports Med 2019","url":"https://bjsm.bmj.com/content/53/3/150.info"},{"id":"R05","rule":"Copenhagen adduction 8 weeks raises eccentric adductor strength","finding":"Eccentric hip adduction strength +35.7%; abduction +20.3%","population":"24 U-19 sub-elite male football players, RCT","brief":"Scand J Med Sci Sports 2016","url":"https://pubmed.ncbi.nlm.nih.gov/26589483/"},{"id":"R06","rule":"Balance training lowers ankle sprain risk","finding":"Ankle sprains 6.1% vs 9.9% (1.13 vs 1.87 per 1000 exposures)","population":"765 high-school soccer and basketball players (FLAG: adolescents, mixed sports)","brief":"McGuine & Keene. Am J Sports Med 2006","url":"https://read.qxmd.com/read/16476915/the-effect-of-a-balance-training-program-on-the-risk-of-ankle-sprains-in-high-school-athletes"},{"id":"R07","rule":"FIFA 11+ warm-up (~20 min) at every session reduces injuries","finding":"All injuries RR 0.68; overuse 0.47; severe 0.55; lower-extremity RR 0.71 (ns)","population":"1892 female youth football players 13-17 y (FLAG: female youth)","brief":"Soligard et al. BMJ 2008","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961"},{"id":"R08","rule":"Continuous moderate running ~80% HRmax improves VO2max","finding":"VO2max +21.5% (running) vs +24.2% (small-sided soccer) vs -5.0% control; 12 weeks","population":"64 healthy untrained men 20-40 y (FLAG: untrained, not footballers)","brief":"Milanovic et al. PLoS ONE 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4549149"},{"id":"R09","rule":"FIFA 11+ level-1 dosage","finding":"Programme dosage (see R07 for outcomes)","population":"As R07 (FLAG: female youth)","brief":"Soligard et al. BMJ 2008 Table 1","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961/table/tbl1"},{"id":"R10","rule":"Copenhagen adduction dosing (Haroy trial): 1 set per side; reps 3-5 -> 7-10 -> 12-15; 2-3x/week build-up then 1x/week in season","finding":"Programme dose for the trial in R04 (groin problems 13.5% vs 21.3%, OR 0.59); 652 players enrolled","population":"As R04: Norwegian semi-professional male football players, cluster RCT (registered ISRCTN98514933)","brief":"Haroy et al. ISRCTN98514933 protocol for Br J Sports Med 2019 trial","url":"https://www.isrctn.com/pdf/98514933"},{"id":"R11","rule":"Progressive Copenhagen 2x/week, 2-3 sets x 6-10 reps per side raises eccentric adductor strength in pros","finding":"Eccentric hip adduction +25% (R 3.46 -> 4.32 Nm/kg) and +24% (L 3.55 -> 4.40); abduction +10-13%; DOMS mean 2.2/10; compliance 92.6% (8 weeks)","population":"17 male professional footballers (English Championship), mean 27.4 y (FLAG: no control group, small sample)","brief":"Polglass Burrows Willett. BMJ Open Sport Exerc Med 2019","url":"https://research.birmingham.ac.uk/files/85488447/Polglass_et_al_2019_Impact_of_a_modified_progressive_Copenhagen_adduction_exercise_BMJ_Open_Sport_and_Exercise_Medicine.pdf"},{"id":"R12","rule":"Nordic hamstring 10-week build-up, then 1x/week in season (3 sets of 12/10/8) prevents hamstring injuries","finding":"Acute hamstring injuries 3.8 vs 13.1 per 100 player-seasons; RR 0.293 (95% CI 0.150-0.572); new injuries RR 0.410; recurrent RR 0.137","population":"942 Danish male soccer players, 50 professional and amateur teams, cluster RCT","brief":"Petersen et al. Am J Sports Med 2011 (protocol from full text: scispace.com/pdf/preventive-effect-of-eccentric-training-on-acute-hamstring-8lpvasq20t.pdf)","url":"https://pubmed.ncbi.nlm.nih.gov/21825112/"},{"id":"R13","rule":"Low-volume Nordic (max 8 reps/week, 1 session) builds strength and fascicle length like high volume","finding":"Eccentric strength +34% (low volume) vs +28% (high, ~100 reps/week); BFlh fascicle length +24% vs +23%; strength kept 4 weeks after stopping (-2% / -7%, ns)","population":"20 recreationally active males, ~22 y (FLAG: not footballers, small sample)","brief":"Presland et al. Scand J Med Sci Sports 2018 (2 x 4 once a week per Cuthbert 2020 table, R16)","url":"https://acuresearchbank.acu.edu.au/download/142c29bd3dc5546ce81654ec5009cc74197943b0aba67739b2356c15c6571459/246548/AM_Presland_2018_The_effect_of_Nordic_hamstring_exercise.pdf"},{"id":"R14","rule":"In season, 1 set (4 Nordic + 6 stiff-leg deadlift) works about as well as 4 sets","finding":"Eccentric knee-flexor strength ~+11% in both groups; BFlh fascicle length +4.5% (low) vs +4.8% (high) at mid-point; no clear group difference","population":"19 elite youth soccer players (FLAG: youth, small sample; PEDro 4/10)","brief":"Lacome Avrillon Cholley Simpson Guilhem Buchheit. Int J Sports Physiol Perform 2020","url":"https://lida.sport-iat.de/ta/Record/4059986?lng=en"},{"id":"R15","rule":"Nordic once a week works as well as twice a week at the same weekly volume","finding":"10 m sprint -0.14 s (7.4%) NHE vs -0.04 s (2.1%) control; no difference 1-day vs 2-day on any test; session RPE 4.91 (2-day) vs 5.97 (1-day)","population":"24 male youth soccer players, ~16.4 y, 8 per group (FLAG: youth, small sample)","brief":"Moran et al. PLoS ONE 2022","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9799302"},{"id":"R16","rule":"Nordic volume: low and high volume give similar eccentric strength gains; minimal dose not yet known","finding":"Eccentric strength within-study effect g = 2.28 (low volume) vs 2.12 (high volume) after >= 6 weeks; fascicle length g >= 2.58 incl. lowest-volume programme","population":"13 studies: soccer, rugby, Australian football, sprinters, adolescents, recreational adults (FLAG: mixed populations)","brief":"Cuthbert et al. Sports Med 2020","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC6942028"},{"id":"R17","rule":"In season, 1 heavy strength session per week keeps preseason gains; 1 every 2 weeks loses them","finding":"Preseason half squat 1RM 139 -> 163 kg (+19%), 40 m sprint 5.39 -> 5.29 s; in season the weekly group kept both; every-2-weeks group 1RM -10% and 40 m sprint 1.1% slower (12 weeks)","population":"14 male professional soccer players, 7 per group (FLAG: small sample; lower body only, used for upper-body frequency by analogy)","brief":"Ronnestad Nymark Raastad. J Strength Cond Res 2011","url":"https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1"},{"id":"R18","rule":"Upper body in a footballer strength block: bench press and chin-up 4 x 6RM, 2x/week, alongside lower-body lifts","finding":"Bench press and back half squat 1RM rose significantly (p \u003c= 0.05, sizes not in abstract), no body-mass gain; vertical jump, 10/30 m sprint, Yo-Yo IR and MAS improved vs control (p \u003c= 0.01); 8 weeks","population":"39 professional soccer players (20 training, 19 control) (FLAG: upper-body gain size not reported; upper-body effect not separable from the whole programme)","brief":"Wong Chaouachi Chamari Dellal Wisloff. J Strength Cond Res 2010","url":"https://read.qxmd.com/read/19816215/effect-of-preseason-concurrent-muscular-strength-and-high-intensity-interval-training-in-professional-soccer-players"},{"id":"R19","rule":"Bench press strength: at equal weekly volume, 3 sessions/week works as well as 6","finding":"Bench press 1RM +7.8 kg (3x/week) vs +8.8 kg (6x/week); squat 1RM +16.8 vs +16.7 kg; no group difference (6 weeks)","population":"28 young resistance-trained men (FLAG: off-population, not footballers)","brief":"Colquhoun et al. J Strength Cond Res 2018","url":"https://pubmed.ncbi.nlm.nih.gov/29324578/"},{"id":"R20","rule":"Retest: 12-min run (Cooper test) distance estimates VO2max","finding":"Correlation with treadmill VO2max r = 0.897","population":"115 male US Air Force officers and airmen (FLAG: military men, not footballers; ages not in the abstract)","brief":"Cooper. JAMA 1968;203(3):201-204 (protocol detail: Cooper Institute, cooperinstitute.org/blog/50-years-of-the-cooper-12-minute-run)","url":"https://jamanetwork.com/journals/jama/article-abstract/337382"},{"id":"R21","rule":"Retest: 12-min run validity confirmed in young adult men","finding":"12-min run r = .87 with measured VO2max (1.5-mile run .87; 20-m shuttle .82; treadmill jog .50)","population":"32 active-to-trained male undergraduates, mean 20.1 y, VO2max 57.9 ml/kg/min (FLAG: not footballers)","brief":"Percept Mot Skills 1998;87(2):575-84","url":"https://pubmed.ncbi.nlm.nih.gov/9842605/"},{"id":"R22","rule":"Small-sided games (2v2/1v1) and 30-15/15-15/10-10 s runs improve aerobic fitness about equally","finding":"Vameval +6.6% (SSG) vs +5.1% (runs); 30-15 IFT +5.8% vs +5.1%; control no change; both > control p \u003c 0.05 (6 weeks)","population":"22 male amateur soccer players, mean 26.3 y (SSG 8, HIT 8, control 6) (FLAG: small sample)","brief":"Dellal Varliette Owen Chirico Pialoux. J Strength Cond Res 2012","url":"https://read.qxmd.com/read/22130398/small-sided-games-versus-interval-training-in-amateur-soccer-players-effects-on-the-aerobic-capacity-and-the-ability-to-perform-intermittent-exercises-with-changes-of-direction"},{"id":"R23","rule":"4 x 4 min at 90-95% HRmax works the same as running or as small-sided games","finding":"No difference between SSG and running on any test (VO2max, lactate threshold, match distances); gains mostly in first 4 of 12 weeks; 40 players (20 per group)","population":"40 junior soccer players (FLAG: junior, age not in abstract; values not in abstract)","brief":"Impellizzeri et al. Int J Sports Med 2006","url":"https://read.qxmd.com/read/16767613/physiological-and-performance-effects-of-generic-versus-specific-aerobic-training-in-soccer-players"},{"id":"R24","rule":"Repeated-sprint training (3 x 6 x 40 m shuttle) beats 4 x 4 min intervals for Yo-Yo and RSA","finding":"Yo-Yo IR 1917 -> 2455 m (~+28%) vs 1846 -> 2077 m (~+12.5%), p = 0.003; RSA mean time 7.53 -> 7.37 s (-2.1%) vs no change, p = 0.006; 10 m sprint and jump no interaction (7 weeks)","population":"42 male football players, 21 per group (FLAG: age/level and sessions per week not in abstract)","brief":"Ferrari Bravo Impellizzeri Rampinini Castagna Bishop Wisloff. Int J Sports Med 2008","url":"https://read.qxmd.com/read/18080951/sprint-vs-interval-training-in-football"},{"id":"R25","rule":"Repeated-sprint training once a week in season raises Yo-Yo and RSA","finding":"Yo-Yo IR1 1455 -> 1677 m (~+15%, p = 0.04, ES 1.83) vs control -7.7% (ns); 6 x 40 m RSA mean 7.79 -> 7.68 s (~1.4-1.5%, p = 0.02), no between-group difference for RSA (8 weeks)","population":"22 players: 13 female semi-pro (19.9 y) + 9 male amateur (22.0 y) (FLAG: mixed sex, small sample)","brief":"Nedrehagen & Saeterbakken. J Hum Kinet 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4723173"},{"id":"R26","rule":"Off-season: one 5 x 4 min HIT session every 2 weeks keeps VO2max as well as weekly","finding":"VO2max 63.4 -> 64.0 (every 2 weeks) and 65.6 -> 64.3 ml/kg/min (weekly), maintained in both; 20 m shuttle run fell 6.4% pooled (weekly -7.9%), p \u003c 0.05 (6 weeks)","population":"17 male semi-professional players, Norwegian 2nd-3rd division (FLAG: small sample, no no-HIT control)","brief":"Slettaloekken & Roennestad. J Strength Cond Res 2014;28(7):1946-51 (authors per sciencenorway.no report)","url":"https://lida.sport-iat.de/ta/Record/4032456?lng=en"},{"id":"R27","rule":"2 weeks of full rest after the season cuts Yo-Yo IR2 and repeated sprints; ~3 weeks of retraining to recover","finding":"No-training group: Yo-Yo IR2 fell (P \u003c 0.01), back after 2 weeks of retraining; RSA fell (P \u003c 0.05), back only after 3 weeks; group kept at 3 x 12 min, 3x/week: no change; knee strength and body fat (9.3-9.6% -> 9.5-9.9%) unchanged","population":"20 male semi-professional players (Korean K3), 22.1 y, 10 per group","brief":"Joo. PLoS ONE 2018 (Yo-Yo distances only in figure)","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5944970"},{"id":"R28","rule":"Off-season: stopping training loses more VO2max and RSA than following an off-season programme","finding":"Training cessation: VO2max ES -1.48, Yo-Yo -0.46, vertical jump -0.81, RSA worse ES 0.68, body fat up ES 0.26; with off-season programme: VO2max ES -0.48, jump -0.51, sprint time worse ES 0.86; cessation lost more VO2max (p = 0.002) and RSA (p \u003c 0.001)","population":"12 studies, men's soccer players of any age, detraining >= 2 weeks (FLAG: ages mixed; participants and durations not in abstract)","brief":"Clemente Ramirez-Campillo Sarmento. Sports Med 2021","url":"https://read.qxmd.com/read/33400214/detrimental-effects-of-the-off-season-in-soccer-players-a-systematic-review-and-meta-analysis"},{"id":"R29","rule":"Late (night) matches cut sleep by ~2.5 h and lower next-day recovery","finding":"Sleep 157 min shorter after night vs day matches (181 min vs training days); restfulness 2.0 points worse; perceived recovery 2.6 points lower (0-6 scale) vs training days","population":"16 top-division European male players, 3 clubs, 21 days in season","brief":"Fullagar et al. J Sports Sci 2016;34(14):1333-9 (observational: no performance outcome)","url":"https://pubmed.ncbi.nlm.nih.gov/26750446/"},{"id":"R30","rule":"One night without sleep hurts kicking skill","finding":"24 h sleep deprivation worsened continuous kicking; 19 players; other skills and sprints no clear effect (sizes not in abstract)","population":"19 male junior soccer players, 14-19 y (FLAG: youth, total sleep loss, sizes not reported)","brief":"Pallesen et al. Percept Mot Skills 2017;124(4):601-20 (weak evidence)","url":"https://lida.sport-iat.de/ta/Record/4047824?lng=en"},{"id":"R31","rule":"After a match, one cold-water immersion brings repeat sprints back to baseline by 24 h","finding":"Repeat-sprint 6 x 20 m slower at 24/48 h: passive 3.9%/2.0%, contrast 1.6%/0.9%, cold 0.2%/0.0%; soreness at 48 h ES 0.59 (cold) vs 4.01 (passive)","population":"24 elite professional male footballers, 8 per group (FLAG: small groups; water temperature not in abstract)","brief":"Int J Sports Physiol Perform 2013;8(3):243-53 (authors not shown on pages read)","url":"https://pubmed.ncbi.nlm.nih.gov/22954483/"},{"id":"R32","rule":"Cold-water immersion 10 min at 10 C after a 90-min match speeds sprint and strength recovery","finding":"20 m sprint slower +11.1% (CWI) vs +18.5% (sham) post, p \u003c 0.05, d 2.17; MVC -9.9% vs -23.7% (d 1.3); CWI recovered by 24 h, sham not fully by 72 h; CMJ no difference; CK no difference","population":"12 male 3rd-division Tunisian players, 22.9 y (FLAG: simulated match, small sample)","brief":"Bouchiba et al. Front Physiol 2022;13:860709","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9420968"},{"id":"R33","rule":"Active recovery (12 min easy jog + 8 min stretch) helps jump next day, not sprint","finding":"CMJ at 24 h 42.6 cm (active, baseline 41.3) vs 39.2 cm (passive, baseline 40.5), p \u003c 0.05; 20 m sprint 3.12 vs 3.12 s, agility and flexibility no difference","population":"31 professional Spanish male players, 23.5 y (15 active, 16 passive)","brief":"Rey Lago-Penas Casais Lago-Ballesteros. J Hum Kinet 2012;31:121-9","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3588659/"},{"id":"R34","rule":"After a match, muscle damage (CK) stays high at 40 h and settles by ~64 h; soreness lasts longer","finding":"CK above baseline post (p = 0.03) and at 40 h (p = 0.01), not at 64 h (p = 0.15); soreness higher at 40 h and 64 h (p \u003c= 0.004); CMJ no change","population":"10 professional English Championship players, 2 matches (FLAG: small sample)","brief":"Varley et al. J Hum Kinet 2017;60:93-99","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5765789"},{"id":"R35","rule":"Concurrent training: lifting + endurance still builds muscle, but running and more endurance volume interfere","finding":"Hypertrophy ES 1.23 (strength only) vs 0.85 (concurrent); strength 1.76 vs 1.44; power 0.91 vs 0.55; running (not cycling) reduced hypertrophy and strength; endurance frequency r -0.26 to -0.35, duration r -0.29 to -0.75","population":"21 studies, 422 effect sizes (FLAG: not footballers)","brief":"Wilson et al. J Strength Cond Res 2012;26(8):2293-307","url":"https://pesquisa.bvsalud.org/sms/resource/pt/mdl-22002517"},{"id":"R36","rule":"More weekly sets per muscle = more growth (graded dose-response)","finding":"Each extra weekly set +0.37% muscle size (ES 0.023, P = 0.002); higher vs lower volume +3.9% (ES 0.241, P = 0.03); \u003c5 / 5-9 / 10+ sets trend P = 0.074","population":"15 studies, 34 treatment groups (FLAG: not footballers; population not in abstract)","brief":"Schoenfeld Ogborn Krieger. J Sports Sci 2017;35:1073-82 (volume/pages per secondary citation)","url":"https://pubmed.ncbi.nlm.nih.gov/27433992/"},{"id":"R37","rule":"Train each muscle group at least 2x/week for hypertrophy (same weekly volume)","finding":"Hypertrophy ES 0.49 (higher frequency) vs 0.30 (lower), P = 0.002; 2x/week beat 1x/week; 3x vs 2x unknown","population":"10 studies (FLAG: not footballers)","brief":"Schoenfeld Ogborn Krieger. Sports Med 2016;46(11):1689-97","url":"https://link.springer.com/10.1007/s40279-016-0543-8"},{"id":"R38","rule":"Very heavy sled sprints (80% body mass) raise horizontal force and 5 m sprint","finding":"Max horizontal force ES 0.80 (sled) vs 0.20 (control); force-application effectiveness ES 0.95 vs -0.11; 5 m sprint moderate vs small gain, 20 m small vs trivial (8 weeks)","population":"16 male amateur soccer players (FLAG: pilot, small sample; age and times not in abstract)","brief":"Morin Petrakos Jimenez-Reyes Brown Samozino et al. Int J Sports Physiol Perform 2017;12(6):840-4","url":"https://www.sponet.de/sponet/Record/4044989?lng=en"},{"id":"R39","rule":"Heavy sled sprints (load = 50-60% speed drop, ~94-120% body mass) ~2x/week improve 10-30 m sprint in pros","finding":"10 m 2.14 -> 2.07 s (-3.4%) and 20 m 3.43 -> 3.32 s (-3.1%) (50% drop group) vs control -0.9% / -1.1% (ns); HS50 vs control 10 m p = 0.03","population":"32 male professional Finnish Premier League players, 24.1 y (FLAG: control was a different team)","brief":"Lahti Huuhka Romero Bezodis Morin Hakkinen. PeerJ 2020;8:e10507","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7747683/"},{"id":"R40","rule":"Reactive agility (respond to cues) 2x/week for 6 weeks improves agility with and without ball more than pre-planned COD","finding":"Random Star Run with ball 25.8 -> 23.8 s (agility) vs 23.7 -> 23.9 s (COD), interaction p \u003c 0.001; without ball 17.2 -> 14.8 vs 16.7 -> 16.5 s; T-test improved in all; Loughborough passing test no change","population":"42 adult male amateur footballers, 27 y (COD 14, agility 13, dual-task agility 15)","brief":"Friebe et al. J Sports Sci Med 2024;23(2):276-88","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC11149080"},{"id":"R41","rule":"Video-aided imagery of a perfect pass for 8 weeks raises successful pass rate","finding":"Successful pass rate OR 1.19 (95% CI 1.06-1.33, P = 0.002) vs control; significant in U16 and U21 only","population":"69 national-league players in U16, U19, U21 and over-21 groups (FLAG: mostly youth, sex and session dose not in abstract)","brief":"Seif-Barghi Kordi Memari Mansournia Jalali-Ghomi. Asian J Sports Med 2012","url":"https://brieflands.com/journals/asjsm/articles/76708"},{"id":"R42","rule":"Imagery, self-talk and goal setting improve soccer skills and confidence (direction only)","finding":"18 studies, 584 players aged 7-39; 8 RCTs; imagery (8 studies) improved dribbling, passing, shooting and self-confidence; no pooled effect size","population":"Soccer players 7-39 y, 58% male, 37% female (FLAG: mixed ages and sexes, weak designs, no meta-analysis)","brief":"Slimani et al. J Sports Sci 2016;34(24):2338-49","url":"https://researchonline.ljmu.ac.uk/id/eprint/4778"},{"id":"R43","rule":"Self-talk with practice improves performance; instructional cues best for skill tasks","finding":"Overall ES 0.48 (32 studies, 62 effect sizes); larger for fine tasks, novel tasks, with training, instructional > motivational","population":"32 studies, mixed sports and levels (FLAG: not soccer-specific)","brief":"Hatzigeorgiadis Zourbanos Galanis Theodorakis. Perspect Psychol Sci 2011;6(4)","url":"https://www.psychologicalscience.org/journals/perspectives/1745691611413136/"},{"id":"R44","rule":"Dribbling at speed: train speed, agility and quickness at rising intensity (80% -> 90% -> 100%) and include max-speed dribble reps","finding":"8 wk SAQ vs general training (same volume): 20-m dribble 4.19 -> 3.97 s and 30-m dribble 5.73 -> 5.49 s (group x time p = .01); 22-m slalom dribble 14.93 -> 13.10 s; 30-m sprint 5.25 -> 4.99 s. General ball training: no change","population":"19 female U-20 national-level college players, 18.9 y, SAQ n = 9 (FLAG: female, small sample, groups not fully equal at baseline)","brief":"research/briefs/2026-12-15-dribble-speed.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC10936847"},{"id":"R45","rule":"Agility ladder alone does not improve dribbling or sprint speed beyond normal training (do not use it as the dribbling-speed method)","finding":"6 wk, 18 extra sessions: 30-m dribble -0.9% vs control -1.1%; slalom dribble +1.85% vs +1.04%; no significant group effect","population":"18 male U-13 players, 12.2 y (FLAG: youth, not adult)","brief":"research/briefs/2026-12-15-dribble-speed.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7386157"},{"id":"R46","rule":"Norm: D1 college freshmen sprint and jump (college marker for Pace and Power)","finding":"10 m 1.742 s; 30 m 4.150 s; 5 m 1.030 s; vertical jump 0.62 m; Yo-Yo IR2 893 m","population":"7 freshmen field players, one NCAA Division I men's team (17 players in the study; freshmen vs experienced not significantly different) (FLAG: very small sample)","brief":"Lockie et al. Sports 2016 (first author Lockie; checked 2026-12-17)","url":"https://www.mdpi.com/2075-4663/4/2/34"},{"id":"R47","rule":"Norm: professional sprint and jump (pro benchmark for 10 m)","finding":"10 m 1.57 s; 20 m 2.99 s; 30 m 4.55 s; CMJ 37.2 cm; squat jump 36.0 cm","population":"33 professional male players, Portuguese second division (LigaPro), 26.4 y","brief":"Barrera et al. Biology of Sport 2023: Predictors of linear sprint performance in professional football players","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC10108761/"},{"id":"R48","rule":"Norm: NCAA D3 national-champion squad off-season profile (college marker)","finding":"Estimated VO2max 53.6 ml/kg/min; vertical jump 61.8 cm; T-test 9.9 s; body fat 5.6%; Wingate peak 10.9 W/kg","population":"16 underclassmen from an NCAA Division III national championship men's team","brief":"Off-season physiological profiles of elite NCAA Division III male soccer players","url":"https://www.sponet.de/sponet/Record/4022935"},{"id":"R49","rule":"Norm: repeated-sprint and Yo-Yo values in senior professionals (pro benchmark for Engine)","finding":"6 x 40 m shuttle (20 s passive rest) mean 7.12-8.07 s; Yo-Yo IR1 1,348-2,520 m; 30-15 IFT 19.0-20.1 km/h","population":"Senior professional male players across the studies in a systematic review","brief":"Assessment of aerobic fitness and repeated sprint ability in elite male soccer: systematic review","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12106594/"},{"id":"R50","rule":"Norm: Loughborough passing and shooting tests separate elite from non-elite","finding":"Passing test 43.6 s elite vs 52.5 s non-elite; shot speed 80 vs 74 km/h; points per shot 1.34 vs 1.28 (no difference)","population":"24 elite (1st/2nd team) and 24 non-elite university male players","brief":"Ali et al. J Sports Sci 2007","url":"https://pubmed.ncbi.nlm.nih.gov/17852682/"},{"id":"R51","rule":"Scanning before receiving goes with slightly better pass completion","finding":"Mean 0.44 scans/s in the 10 s before receiving; completed passes 0.46 vs failed 0.40 scans/s; forwards scanned least","population":"27 professional players, one Premier League club, 21 matches, 9,574 possessions","brief":"Jordet et al. Front Psychol 2020","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7573254"},{"id":"R52","rule":"Scanning did not separate super-elite from elite Champions League players","finding":"No group difference in scanning across 1,131 receptions; scanning did not predict performance","population":"36 male Champions League players, 18 super-elite paired with 18 elite teammates (FLAG: small exploratory sample)","brief":"Caso McGuckian and van der Kamp. Science and Medicine in Football 2024 (first author Caso; checked 2026-12-17)","url":"https://acuresearchbank.acu.edu.au/download/6c302e14f19b9687e7ae4c72b6b8f12a5d7501447369dd608eccb4cc085ddfe5/2009672/OA_McGuckian_2024_No_evidence_that_visual_exploratory_activity.pdf"},{"id":"R53","rule":"Heading practice for adult amateurs: max 10 headers per session, 1 heading session per week","finding":"Guideline: 10 headers per session, one session per week; limit headers after long balls or crosses over 35-45 m","population":"Adult amateur footballers (FLAG: governing-body guideline, not a trial)","brief":"The FA adult amateur heading guidance July 2021","url":"https://www.thefa.com/-/media/cfa/gloucestershirefa/files/news/news-item-2021-22/adult-amateur-heading-guidance---july-2021.ashx?la=en"},{"id":"R54","rule":"Scanning games 1-2x/week for 5 weeks raised scanning frequency","finding":"Scans per situation 0.88 -> 1.44 (p = 0.002), kept at retention 1.47; success with a scan before first touch 70.6% vs 62.5% without; but success of the next action did not rise pre to post (74.3% -> 67.1%, p = 0.074) and grassroots players did not improve scanning","population":"36 female U19 players, elite and grassroots (FLAG: off-population: female, under 19, non-random groups)","brief":"Hintermann et al. Front Sports Act Living 2025 (Heads Up Girls)","url":"https://www.frontiersin.org/articles/10.3389/fspor.2025.1602099/full"},{"id":"R55","rule":"Cooper 12-min distance converts to VO2max: VO2max = (metres - 504.9) / 44.73","finding":"Correlation with treadmill VO2max r = 0.897 (1968 abstract); the formula itself is the commonly used regression on Cooper's data and is NOT printed in the abstract","population":"115 male US Air Force personnel (FLAG: military men, not footballers)","brief":"Cooper. JAMA 1968 (formula)","url":"https://jamanetwork.com/journals/jama/article-abstract/337382"},{"id":"R56","rule":"Weekly sleep quest: aim for 7 h or more (under 7 h a night = habitual short sleep)","finding":"Habitual short sleep defined as \u003c 7 h/night; elite athletes are particularly prone to poor sleep; a fixed 7-9 h rule is called unlikely to be ideal, so needs are individual","population":"Elite athletes (narrative review + expert consensus, 19 authors) (FLAG: consensus, not a trial)","brief":"Walsh et al. BJSM 2021 Sleep and the athlete","url":"https://experts.arizona.edu/en/publications/sleep-and-the-athlete-narrative-review-and-2021-expert-consensus-/"},{"id":"R57","rule":"Weak foot: do ball drills (not games) with the weak foot only for an 8-week block; the strong foot does not get worse","finding":"After 8 weeks, the weak-foot-only group improved significantly more than controls on soccer-specific tests with the trained weak foot AND with the untrained dominant foot; foot-tapping tests the same (abstract gives no effect sizes)","population":"39 competitive male players 15-20 y, performance-matched, randomised (18 training, 21 control) (FLAG: partly under 18; numbers not in the abstract)","brief":"Haaland & Hoff. Scand J Med Sci Sports 2003;13(3):179-184; research/briefs/2026-12-17-ball-skills.md","url":"https://onlinelibrary.wiley.com/doi/10.1034/j.1600-0838.2003.00296.x"},{"id":"R58","rule":"Weak foot: keep about 20 min of weak-foot-only work, 3 x/week; gains fade once it stops","finding":"Weak-foot use index (0-10, filmed 5-a-side games) 0.95 -> 1.73 after 4 months; fell back to 1.45 four months after the training stopped; preferred-foot index 7.77 -> 7.00 (interaction p \u003c 0.001)","population":"50 boys, 9.5 y, randomised to two groups (26 / 24) (FLAG: off-population: children)","brief":"Guilherme Garganta Graca Seabra. Rev Bras Cineantropom Desempenho Hum 2015;17(2):125-135; research/briefs/2026-12-17-ball-skills.md","url":"https://scielo.br/j/rbcdh/a/YryTgDwgX6QNRBqgFR3SXmG/?lang=en"},{"id":"R59","rule":"Bilateral work: train receiving, passing and shooting with both feet in the same session","finding":"Only the bilateral group improved shooting and passing accuracy with both legs (p \u003c .001), plus agility and a technical skills index; abstract gives no means","population":"60 right-footed young male players, 15.8 y, randomised (FLAG: off-population: youth)","brief":"Ben Kahla et al. Perceptual and Motor Skills 2022;129(6):1804-1825; research/briefs/2026-12-17-ball-skills.md","url":"https://bibliographie.ub.uni-mainz.de/en/catalog/publication-170848"},{"id":"R60","rule":"Weak-foot training works to some extent, but the evidence is moderate quality and there is no proven dose","finding":"9 studies, 359 athletes (6 soccer studies): gains in sport skills, strength, jumping, balance; mean PEDro 4.22; only 1 study blinded; durations 8 weeks to 16 months","population":"Athletes in 9 studies, mostly male, many youth","brief":"Zhang Jin Sun Zhang. Front Physiol 2025; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12328409/"},{"id":"R61","rule":"Weak-foot goal: even World Cup players rarely use the weak foot for first touches and passes, so a usable left foot is an edge","finding":"About 79% right-footed; very few players used both feet equally; when used, weak-foot skill was on average similar; first touches, passes, dribbles and tackles were rarely done well with the weak foot","population":"236 players from 16 teams at the 1998 World Cup","brief":"Carey et al. J Sports Sci 2001;19(11):855-864; research/briefs/2026-12-17-ball-skills.md","url":"https://pubmed.ncbi.nlm.nih.gov/11695507"},{"id":"R62","rule":"Weak-foot shooting baseline: expect shot spread about 1.7 x larger with the weak foot; track spread, not only hits","finding":"95% ellipse area at 11 m: preferred foot 6.17 m2 (straight) / 6.62 m2 (cross); non-preferred 10.22 / 11.50 m2 (foot effect p \u003c 0.001)","population":"16 right-footed recreational players, 20.6 y, 13 men and 3 women (FLAG: small sample)","brief":"Shimotashiro & Shinya. Front Sports Act Living 2024; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC11427314/"},{"id":"R63","rule":"Finishing accuracy work at about 75% of max power first; full power spreads shots more","finding":"Accuracy-focused shots at 72.6% of max ball speed: radial error 1.76 m; power-focused at 92.2%: 2.39 m (unpadded boot)","population":"9 skilled male university players, 22.8 y (FLAG: very small sample; the study was about boot padding)","brief":"Okholm Kryger Mitchell Zhou Forrester. Sports Engineering 2020;23:18; research/briefs/2026-12-17-ball-skills.md","url":"https://link.springer.com/article/10.1007/s12283-020-00330-1"},{"id":"R64","rule":"When shooting, focus on the target, not on the kicking leg, and pick your own target","finding":"Accuracy improved over practice in all groups (p = 0.002); leg-focus without choice had the highest error at retention (59.8); target-focus-with-choice beat leg-focus groups in post hoc tests (d about 1.2-1.8) but focus x choice interaction was not significant","population":"90 physically active male university students, 21-25 y, not club players (FLAG: low statistical power about 0.51)","brief":"Niznikowski et al. Sports (Basel) 2025;13(10):332; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12568229/"},{"id":"R65","rule":"Placed shots: lock the eyes on the exact target spot before and during the kick (quiet eye)","finding":"After quiet-eye training: more accurate and 50% fewer shots saved than placebo at retention; the accuracy advantage was gone in a pressure shoot-out","population":"20 university soccer players (10 quiet-eye, 10 placebo) (FLAG: small sample; abstract only, no accuracy numbers)","brief":"Wood & Wilson. Cognitive Processing 2011;12:257-266; research/briefs/2026-12-17-ball-skills.md","url":"https://link.springer.com/doi/10.1007/s10339-011-0393-0"},{"id":"R66","rule":"Noise rule: shooting precision varies about 24% and passing about 10% day to day, so smaller changes are not proof","finding":"Test-retest CV: precision passing 10.0%, shooting 23.5%; success passing 11.7%, shooting 14.4%; ball speed 6.5-6.9%; professionals beat recreational players on at least one measure per skill","population":"20 male players: 10 professional, 10 recreational","brief":"Russell Benton Kingsley. J Sports Sci 2010;28(13):1399-1408; research/briefs/2026-12-17-ball-skills.md","url":"https://researchportal.northumbria.ac.uk/en/publications/reliability-and-construct-validity-of-soccer-skills-tests-that-me/"},{"id":"R67","rule":"Passing accuracy needs deliberate target-passing drills; small-sided games alone did not improve it","finding":"Error at 10 m after passing drills: stationary 0.56 -> 0.43 m, rolling ball 0.68 -> 0.48 m, moving target 0.97 -> 0.73 m; small-sided games group stationary 0.52 -> 0.71 m (worse), no change on the others","population":"17 youth female players, 12.7 y, top-10 Swedish team (9 drills, 8 games) (FLAG: off-population: female youth, small sample)","brief":"Carlsson Broman Isberg Carlsson. Front Sports Act Living 2025;7:1506563; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12043672"},{"id":"R68","rule":"Vary passing practice (differential learning): change foot, foot surface or body constraint every block","finding":"Successful passes per game 10.32 -> 13.03 (+26%) with variation vs 10.15 -> 11.31 (+11%) without (time x group p = 0.002); successful shots no group difference","population":"20 male amateur U20 players, 18-19 y, randomised (FLAG: small sample)","brief":"Hamaidi Dhahbi et al. Biology of Sport 2025; research/briefs/2026-12-17-ball-skills.md","url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12884887/"},{"id":"R69","rule":"Mix game-like practice with repetition drills; both improved technique, but evidence quality is moderate","finding":"35 intervention studies (27 with controls); 26 of 51 technical (perceptual-motor) effect sizes significant (51%); mean quality 55.65% (Downs and Black)","population":"Soccer players in 35 studies, mostly youth","brief":"Bergmann Gray Wachsmuth Honer. Front Psychol 2021;12:772201; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC8675907/"},{"id":"R70","rule":"First-touch and passing test noise: accuracy-type ball tests vary 8-20% between days","finding":"Accuracy tasks ICC 0.71-0.91, CV 8.08-19.87%; time tasks CV 1.78-4.5%; first-touch-and-pass task near a learning effect (p = 0.052)","population":"31 elite youth male players, 13.5 y (FLAG: off-population: youth)","brief":"Dolata et al. J Sports Sci Med 2025;24(2):277-291; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12131152/"}];</script>
+<script>
+(function () { var module = { exports: {} };
+// Daily research quest (the athlete, Dec 16): one research task a day that makes the coach smarter, picked by code
+// from the weakest coach-brain areas (src/skills/game.js coachBrain). Shown at 6:00 AM as a [COACH] calendar
+// event (Duet sends the reminder) and as a QUEST row in Today_Plan. Never on Saturday (Shabbat).
+// A quest is done when its id is in research/quests.json "done" (added when the research rows land).
+'use strict';
+const BANK = [
+  { id: 'Q-PAS-1', area: 'passing', ask: 'Find a validated first-touch / receiving test with norms for adult male players.' },
+  { id: 'Q-PAS-2', area: 'passing', ask: 'Find training studies that improved first touch or receiving under pressure in adult players (dose, weeks, effect).' },
+  { id: 'Q-PAS-3', area: 'passing', ask: 'Find a validated shooting-accuracy test that works without a goal, with adult norms.' },
+  { id: 'Q-PAS-4', area: 'passing', ask: 'Find studies on weak-foot training in adult players: how much practice, and how much it improved.' },
+  { id: 'Q-PAS-5', area: 'passing', ask: 'Find what makes a good crosser: cross accuracy tests and what training improved them.' },
+  { id: 'Q-TST-1', area: 'testing', ask: 'Find a 30 m sprint benchmark for professional wingers measured with timing gates.' },
+  { id: 'Q-TST-2', area: 'testing', ask: 'Find vertical / countermovement jump norms for professional forwards (same method as wall reach if possible).' },
+  { id: 'Q-TST-3', area: 'testing', ask: 'Find relative squat strength (x body weight) norms for professional players.' },
+  { id: 'Q-TST-4', area: 'testing', ask: 'Find 505 and T-test norms for professional male players.' },
+  { id: 'Q-TST-5', area: 'testing', ask: 'Find the typical error (day-to-day noise) of phone-video sprint timing, so small changes are not counted as progress.' },
+  { id: 'Q-TST-6', area: 'testing', ask: 'Calibrate the match-card weights: which attacking actions predict goals and wins for wingers and strikers?' },
+  { id: 'Q-MND-1', area: 'mind', ask: 'Find training methods that improve off-ball positioning and runs in behind for forwards.' },
+  { id: 'Q-MND-2', area: 'mind', ask: 'Find scanning studies in adult male players that link scanning to attacking outcomes.' },
+  { id: 'Q-DRB-1', area: 'dribbling', ask: 'Find a validated dribbling test with adult norms (slalom with and without ball).' },
+  { id: 'Q-DRB-2', area: 'dribbling', ask: 'Find 1v1 attacking training studies for wingers (dose and effect).' },
+  { id: 'Q-SPD-1', area: 'speed', ask: 'Find the best training dose for 10-30 m sprint speed in trained adult players.' },
+  { id: 'Q-SPD-2', area: 'speed', ask: 'Find curved-sprint testing and training for wingers.' },
+  { id: 'Q-AER-1', area: 'aerial', ask: 'Find heading-technique and aerial-duel training studies for adult players within safe heading limits.' },
+  { id: 'Q-AER-2', area: 'aerial', ask: 'Find a jump-and-reach or header-height test with norms for adult players.' },
+  { id: 'Q-AGI-1', area: 'agility', ask: 'Find change-of-direction training doses that improved 505 or T-test in adult players.' },
+  { id: 'Q-STR-1', area: 'strength', ask: 'Find in-season strength maintenance doses for adult players (sessions per week, sets).' },
+  { id: 'Q-STA-1', area: 'stamina', ask: 'Find Yo-Yo IR1 norms for college players to add a college marker next to the Cooper test.' },
+  { id: 'Q-REC-1', area: 'recovery', ask: 'Find sleep-extension studies in athletes: how much extra sleep improved performance.' },
+  { id: 'Q-INJ-1', area: 'injury', ask: 'Find ankle-sprain prevention doses for adult players (balance and strength).' }
+];
+
+// brain: output of coachBrain(); done: array of quest ids; ymd: New York date. -> quest or null (Saturday / all done).
+function pickQuest(brain, done, ymd) {
+  if (new Date(ymd + 'T12:00:00Z').getUTCDay() === 6) return null;
+  const doneSet = new Set(done || []);
+  const left = BANK.filter(q => !doneSet.has(q.id));
+  const areas = (brain || []).filter(a => left.some(q => q.area === a.id));
+  if (!areas.length) return null;
+  const minLevel = Math.min(...areas.map(a => a.level));
+  const weakest = areas.filter(a => a.level === minLevel).sort((a, b) => a.priority - b.priority).map(a => a.id);
+  const pool = left.filter(q => weakest.includes(q.area));
+  const day = Math.floor(Date.parse(ymd + 'T12:00:00Z') / 86400000);   // rotates daily, same answer all day
+  const q = pool[day % pool.length]; const area = brain.find(a => a.id === q.area);
+  return { ...q, areaName: area.name, areaLevel: area.level };
+}
+// 1 PM research options (the athlete, Dec 17): three choices from three different areas, balanced across levels:
+// one from the weakest third of the coach brain, one from the middle, one from the strongest (rotating daily).
+// The 6 AM quest's area is skipped so the options add something new. null on Saturday or if nothing is left.
+function pickOptions(brain, done, ymd, skipArea) {
+  if (new Date(ymd + 'T12:00:00Z').getUTCDay() === 6) return null;
+  const doneSet = new Set(done || []);
+  const left = BANK.filter(q => !doneSet.has(q.id));
+  const areas = (brain || []).filter(a => a.id !== skipArea && left.some(q => q.area === a.id))
+    .sort((a, b) => a.level - b.level || a.priority - b.priority);
+  if (!areas.length) return null;
+  const day = Math.floor(Date.parse(ymd + 'T12:00:00Z') / 86400000);
+  const n = areas.length, cut1 = Math.ceil(n / 3), cut2 = Math.ceil(2 * n / 3);
+  const bands = [areas.slice(0, cut1), areas.slice(cut1, cut2), areas.slice(cut2)].filter(b => b.length);
+  const out = [];
+  bands.forEach((band, i) => {
+    const area = band[(day + i) % band.length];
+    const qs = left.filter(q => q.area === area.id);
+    const q = qs[day % qs.length];
+    out.push({ ...q, areaName: area.name, areaLevel: area.level, band: ['weakest', 'middle', 'strongest'][i] });
+  });
+  return out;
+}
+module.exports = { BANK, pickQuest, pickOptions };
+
+window.CoachQuests = module.exports; })();
+window.COACH_QUESTS_DONE = ["Q-PAS-4"];
+</script>
+<script>window.COACH_LIBRARY = [{"id":"R01","rule":"Aerobic intervals 4 x 4 min at 90-95% HRmax, 3 min jog recovery, 2x/week","finding":"VO2max 58.1 -> 64.3 ml/kg/min; match distance +20%; sprints +100%; ball involvements +24% (8 weeks)","population":"19 elite junior male soccer players, 18 y (9 training, 10 control)","brief":"Helgerud et al. Med Sci Sports Exerc 2001","url":"https://pubmed.ncbi.nlm.nih.gov/11689745/"},{"id":"R02","rule":"Heavy half squat 4 x 4 at maximal load, 2x/week, with aerobic intervals","finding":"1RM half squat 116 -> 176 kg (+51.7%); VO2max +8.6%; 10 m sprint -0.06 s; CMJ +3.0 cm (8 weeks)","population":"21 elite male first-league football players, 20-31 y","brief":"Helgerud Rodas Kemi Hoff. Int J Sports Med 2011","url":"https://eprints.gla.ac.uk/57291"},{"id":"R03","rule":"Nordic hamstring programme: 25 sessions in 13 weeks; 2 sets wk1-2, 3 sets from wk3; reps 5,6,6,6-8,8-10 then 10-9-8","finding":"Hamstring injuries 0.25 vs 0.8 per 1000 h; OR 0.282 (95% CI 0.11-0.72)","population":"579 Dutch male amateur soccer players, 18-40 y, cluster RCT","brief":"van der Horst et al. Am J Sports Med 2015 (thesis copy)","url":"https://dspace.library.uu.nl/bitstream/1874/347725/1/vdHorst.pdf"},{"id":"R04","rule":"Copenhagen adduction programme prevents groin problems","finding":"Groin problem prevalence 13.5% vs 21.3%; OR 0.59 (95% CI 0.40-0.86)","population":"652 Norwegian semi-professional male football players, 35 teams, cluster RCT","brief":"Haroy et al. Br J Sports Med 2019","url":"https://bjsm.bmj.com/content/53/3/150.info"},{"id":"R05","rule":"Copenhagen adduction 8 weeks raises eccentric adductor strength","finding":"Eccentric hip adduction strength +35.7%; abduction +20.3%","population":"24 U-19 sub-elite male football players, RCT","brief":"Scand J Med Sci Sports 2016","url":"https://pubmed.ncbi.nlm.nih.gov/26589483/"},{"id":"R06","rule":"Balance training lowers ankle sprain risk","finding":"Ankle sprains 6.1% vs 9.9% (1.13 vs 1.87 per 1000 exposures)","population":"765 high-school soccer and basketball players (FLAG: adolescents, mixed sports)","brief":"McGuine & Keene. Am J Sports Med 2006","url":"https://read.qxmd.com/read/16476915/the-effect-of-a-balance-training-program-on-the-risk-of-ankle-sprains-in-high-school-athletes"},{"id":"R07","rule":"FIFA 11+ warm-up (~20 min) at every session reduces injuries","finding":"All injuries RR 0.68; overuse 0.47; severe 0.55; lower-extremity RR 0.71 (ns)","population":"1892 female youth football players 13-17 y (FLAG: female youth)","brief":"Soligard et al. BMJ 2008","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961"},{"id":"R08","rule":"Continuous moderate running ~80% HRmax improves VO2max","finding":"VO2max +21.5% (running) vs +24.2% (small-sided soccer) vs -5.0% control; 12 weeks","population":"64 healthy untrained men 20-40 y (FLAG: untrained, not footballers)","brief":"Milanovic et al. PLoS ONE 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4549149"},{"id":"R09","rule":"FIFA 11+ level-1 dosage","finding":"Programme dosage (see R07 for outcomes)","population":"As R07 (FLAG: female youth)","brief":"Soligard et al. BMJ 2008 Table 1","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC2600961/table/tbl1"},{"id":"R10","rule":"Copenhagen adduction dosing (Haroy trial): 1 set per side; reps 3-5 -> 7-10 -> 12-15; 2-3x/week build-up then 1x/week in season","finding":"Programme dose for the trial in R04 (groin problems 13.5% vs 21.3%, OR 0.59); 652 players enrolled","population":"As R04: Norwegian semi-professional male football players, cluster RCT (registered ISRCTN98514933)","brief":"Haroy et al. ISRCTN98514933 protocol for Br J Sports Med 2019 trial","url":"https://www.isrctn.com/pdf/98514933"},{"id":"R11","rule":"Progressive Copenhagen 2x/week, 2-3 sets x 6-10 reps per side raises eccentric adductor strength in pros","finding":"Eccentric hip adduction +25% (R 3.46 -> 4.32 Nm/kg) and +24% (L 3.55 -> 4.40); abduction +10-13%; DOMS mean 2.2/10; compliance 92.6% (8 weeks)","population":"17 male professional footballers (English Championship), mean 27.4 y (FLAG: no control group, small sample)","brief":"Polglass Burrows Willett. BMJ Open Sport Exerc Med 2019","url":"https://research.birmingham.ac.uk/files/85488447/Polglass_et_al_2019_Impact_of_a_modified_progressive_Copenhagen_adduction_exercise_BMJ_Open_Sport_and_Exercise_Medicine.pdf"},{"id":"R12","rule":"Nordic hamstring 10-week build-up, then 1x/week in season (3 sets of 12/10/8) prevents hamstring injuries","finding":"Acute hamstring injuries 3.8 vs 13.1 per 100 player-seasons; RR 0.293 (95% CI 0.150-0.572); new injuries RR 0.410; recurrent RR 0.137","population":"942 Danish male soccer players, 50 professional and amateur teams, cluster RCT","brief":"Petersen et al. Am J Sports Med 2011 (protocol from full text: scispace.com/pdf/preventive-effect-of-eccentric-training-on-acute-hamstring-8lpvasq20t.pdf)","url":"https://pubmed.ncbi.nlm.nih.gov/21825112/"},{"id":"R13","rule":"Low-volume Nordic (max 8 reps/week, 1 session) builds strength and fascicle length like high volume","finding":"Eccentric strength +34% (low volume) vs +28% (high, ~100 reps/week); BFlh fascicle length +24% vs +23%; strength kept 4 weeks after stopping (-2% / -7%, ns)","population":"20 recreationally active males, ~22 y (FLAG: not footballers, small sample)","brief":"Presland et al. Scand J Med Sci Sports 2018 (2 x 4 once a week per Cuthbert 2020 table, R16)","url":"https://acuresearchbank.acu.edu.au/download/142c29bd3dc5546ce81654ec5009cc74197943b0aba67739b2356c15c6571459/246548/AM_Presland_2018_The_effect_of_Nordic_hamstring_exercise.pdf"},{"id":"R14","rule":"In season, 1 set (4 Nordic + 6 stiff-leg deadlift) works about as well as 4 sets","finding":"Eccentric knee-flexor strength ~+11% in both groups; BFlh fascicle length +4.5% (low) vs +4.8% (high) at mid-point; no clear group difference","population":"19 elite youth soccer players (FLAG: youth, small sample; PEDro 4/10)","brief":"Lacome Avrillon Cholley Simpson Guilhem Buchheit. Int J Sports Physiol Perform 2020","url":"https://lida.sport-iat.de/ta/Record/4059986?lng=en"},{"id":"R15","rule":"Nordic once a week works as well as twice a week at the same weekly volume","finding":"10 m sprint -0.14 s (7.4%) NHE vs -0.04 s (2.1%) control; no difference 1-day vs 2-day on any test; session RPE 4.91 (2-day) vs 5.97 (1-day)","population":"24 male youth soccer players, ~16.4 y, 8 per group (FLAG: youth, small sample)","brief":"Moran et al. PLoS ONE 2022","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9799302"},{"id":"R16","rule":"Nordic volume: low and high volume give similar eccentric strength gains; minimal dose not yet known","finding":"Eccentric strength within-study effect g = 2.28 (low volume) vs 2.12 (high volume) after >= 6 weeks; fascicle length g >= 2.58 incl. lowest-volume programme","population":"13 studies: soccer, rugby, Australian football, sprinters, adolescents, recreational adults (FLAG: mixed populations)","brief":"Cuthbert et al. Sports Med 2020","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC6942028"},{"id":"R17","rule":"In season, 1 heavy strength session per week keeps preseason gains; 1 every 2 weeks loses them","finding":"Preseason half squat 1RM 139 -> 163 kg (+19%), 40 m sprint 5.39 -> 5.29 s; in season the weekly group kept both; every-2-weeks group 1RM -10% and 40 m sprint 1.1% slower (12 weeks)","population":"14 male professional soccer players, 7 per group (FLAG: small sample; lower body only, used for upper-body frequency by analogy)","brief":"Ronnestad Nymark Raastad. J Strength Cond Res 2011","url":"https://nih.brage.unit.no/nih-xmlui/bitstream/handle/11250/171044/raastad%20JStrengthCondRes%202011.pdf?sequence=1"},{"id":"R18","rule":"Upper body in a footballer strength block: bench press and chin-up 4 x 6RM, 2x/week, alongside lower-body lifts","finding":"Bench press and back half squat 1RM rose significantly (p \u003c= 0.05, sizes not in abstract), no body-mass gain; vertical jump, 10/30 m sprint, Yo-Yo IR and MAS improved vs control (p \u003c= 0.01); 8 weeks","population":"39 professional soccer players (20 training, 19 control) (FLAG: upper-body gain size not reported; upper-body effect not separable from the whole programme)","brief":"Wong Chaouachi Chamari Dellal Wisloff. J Strength Cond Res 2010","url":"https://read.qxmd.com/read/19816215/effect-of-preseason-concurrent-muscular-strength-and-high-intensity-interval-training-in-professional-soccer-players"},{"id":"R19","rule":"Bench press strength: at equal weekly volume, 3 sessions/week works as well as 6","finding":"Bench press 1RM +7.8 kg (3x/week) vs +8.8 kg (6x/week); squat 1RM +16.8 vs +16.7 kg; no group difference (6 weeks)","population":"28 young resistance-trained men (FLAG: off-population, not footballers)","brief":"Colquhoun et al. J Strength Cond Res 2018","url":"https://pubmed.ncbi.nlm.nih.gov/29324578/"},{"id":"R20","rule":"Retest: 12-min run (Cooper test) distance estimates VO2max","finding":"Correlation with treadmill VO2max r = 0.897","population":"115 male US Air Force officers and airmen (FLAG: military men, not footballers; ages not in the abstract)","brief":"Cooper. JAMA 1968;203(3):201-204 (protocol detail: Cooper Institute, cooperinstitute.org/blog/50-years-of-the-cooper-12-minute-run)","url":"https://jamanetwork.com/journals/jama/article-abstract/337382"},{"id":"R21","rule":"Retest: 12-min run validity confirmed in young adult men","finding":"12-min run r = .87 with measured VO2max (1.5-mile run .87; 20-m shuttle .82; treadmill jog .50)","population":"32 active-to-trained male undergraduates, mean 20.1 y, VO2max 57.9 ml/kg/min (FLAG: not footballers)","brief":"Percept Mot Skills 1998;87(2):575-84","url":"https://pubmed.ncbi.nlm.nih.gov/9842605/"},{"id":"R22","rule":"Small-sided games (2v2/1v1) and 30-15/15-15/10-10 s runs improve aerobic fitness about equally","finding":"Vameval +6.6% (SSG) vs +5.1% (runs); 30-15 IFT +5.8% vs +5.1%; control no change; both > control p \u003c 0.05 (6 weeks)","population":"22 male amateur soccer players, mean 26.3 y (SSG 8, HIT 8, control 6) (FLAG: small sample)","brief":"Dellal Varliette Owen Chirico Pialoux. J Strength Cond Res 2012","url":"https://read.qxmd.com/read/22130398/small-sided-games-versus-interval-training-in-amateur-soccer-players-effects-on-the-aerobic-capacity-and-the-ability-to-perform-intermittent-exercises-with-changes-of-direction"},{"id":"R23","rule":"4 x 4 min at 90-95% HRmax works the same as running or as small-sided games","finding":"No difference between SSG and running on any test (VO2max, lactate threshold, match distances); gains mostly in first 4 of 12 weeks; 40 players (20 per group)","population":"40 junior soccer players (FLAG: junior, age not in abstract; values not in abstract)","brief":"Impellizzeri et al. Int J Sports Med 2006","url":"https://read.qxmd.com/read/16767613/physiological-and-performance-effects-of-generic-versus-specific-aerobic-training-in-soccer-players"},{"id":"R24","rule":"Repeated-sprint training (3 x 6 x 40 m shuttle) beats 4 x 4 min intervals for Yo-Yo and RSA","finding":"Yo-Yo IR 1917 -> 2455 m (~+28%) vs 1846 -> 2077 m (~+12.5%), p = 0.003; RSA mean time 7.53 -> 7.37 s (-2.1%) vs no change, p = 0.006; 10 m sprint and jump no interaction (7 weeks)","population":"42 male football players, 21 per group (FLAG: age/level and sessions per week not in abstract)","brief":"Ferrari Bravo Impellizzeri Rampinini Castagna Bishop Wisloff. Int J Sports Med 2008","url":"https://read.qxmd.com/read/18080951/sprint-vs-interval-training-in-football"},{"id":"R25","rule":"Repeated-sprint training once a week in season raises Yo-Yo and RSA","finding":"Yo-Yo IR1 1455 -> 1677 m (~+15%, p = 0.04, ES 1.83) vs control -7.7% (ns); 6 x 40 m RSA mean 7.79 -> 7.68 s (~1.4-1.5%, p = 0.02), no between-group difference for RSA (8 weeks)","population":"22 players: 13 female semi-pro (19.9 y) + 9 male amateur (22.0 y) (FLAG: mixed sex, small sample)","brief":"Nedrehagen & Saeterbakken. J Hum Kinet 2015","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC4723173"},{"id":"R26","rule":"Off-season: one 5 x 4 min HIT session every 2 weeks keeps VO2max as well as weekly","finding":"VO2max 63.4 -> 64.0 (every 2 weeks) and 65.6 -> 64.3 ml/kg/min (weekly), maintained in both; 20 m shuttle run fell 6.4% pooled (weekly -7.9%), p \u003c 0.05 (6 weeks)","population":"17 male semi-professional players, Norwegian 2nd-3rd division (FLAG: small sample, no no-HIT control)","brief":"Slettaloekken & Roennestad. J Strength Cond Res 2014;28(7):1946-51 (authors per sciencenorway.no report)","url":"https://lida.sport-iat.de/ta/Record/4032456?lng=en"},{"id":"R27","rule":"2 weeks of full rest after the season cuts Yo-Yo IR2 and repeated sprints; ~3 weeks of retraining to recover","finding":"No-training group: Yo-Yo IR2 fell (P \u003c 0.01), back after 2 weeks of retraining; RSA fell (P \u003c 0.05), back only after 3 weeks; group kept at 3 x 12 min, 3x/week: no change; knee strength and body fat (9.3-9.6% -> 9.5-9.9%) unchanged","population":"20 male semi-professional players (Korean K3), 22.1 y, 10 per group","brief":"Joo. PLoS ONE 2018 (Yo-Yo distances only in figure)","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5944970"},{"id":"R28","rule":"Off-season: stopping training loses more VO2max and RSA than following an off-season programme","finding":"Training cessation: VO2max ES -1.48, Yo-Yo -0.46, vertical jump -0.81, RSA worse ES 0.68, body fat up ES 0.26; with off-season programme: VO2max ES -0.48, jump -0.51, sprint time worse ES 0.86; cessation lost more VO2max (p = 0.002) and RSA (p \u003c 0.001)","population":"12 studies, men's soccer players of any age, detraining >= 2 weeks (FLAG: ages mixed; participants and durations not in abstract)","brief":"Clemente Ramirez-Campillo Sarmento. Sports Med 2021","url":"https://read.qxmd.com/read/33400214/detrimental-effects-of-the-off-season-in-soccer-players-a-systematic-review-and-meta-analysis"},{"id":"R29","rule":"Late (night) matches cut sleep by ~2.5 h and lower next-day recovery","finding":"Sleep 157 min shorter after night vs day matches (181 min vs training days); restfulness 2.0 points worse; perceived recovery 2.6 points lower (0-6 scale) vs training days","population":"16 top-division European male players, 3 clubs, 21 days in season","brief":"Fullagar et al. J Sports Sci 2016;34(14):1333-9 (observational: no performance outcome)","url":"https://pubmed.ncbi.nlm.nih.gov/26750446/"},{"id":"R30","rule":"One night without sleep hurts kicking skill","finding":"24 h sleep deprivation worsened continuous kicking; 19 players; other skills and sprints no clear effect (sizes not in abstract)","population":"19 male junior soccer players, 14-19 y (FLAG: youth, total sleep loss, sizes not reported)","brief":"Pallesen et al. Percept Mot Skills 2017;124(4):601-20 (weak evidence)","url":"https://lida.sport-iat.de/ta/Record/4047824?lng=en"},{"id":"R31","rule":"After a match, one cold-water immersion brings repeat sprints back to baseline by 24 h","finding":"Repeat-sprint 6 x 20 m slower at 24/48 h: passive 3.9%/2.0%, contrast 1.6%/0.9%, cold 0.2%/0.0%; soreness at 48 h ES 0.59 (cold) vs 4.01 (passive)","population":"24 elite professional male footballers, 8 per group (FLAG: small groups; water temperature not in abstract)","brief":"Int J Sports Physiol Perform 2013;8(3):243-53 (authors not shown on pages read)","url":"https://pubmed.ncbi.nlm.nih.gov/22954483/"},{"id":"R32","rule":"Cold-water immersion 10 min at 10 C after a 90-min match speeds sprint and strength recovery","finding":"20 m sprint slower +11.1% (CWI) vs +18.5% (sham) post, p \u003c 0.05, d 2.17; MVC -9.9% vs -23.7% (d 1.3); CWI recovered by 24 h, sham not fully by 72 h; CMJ no difference; CK no difference","population":"12 male 3rd-division Tunisian players, 22.9 y (FLAG: simulated match, small sample)","brief":"Bouchiba et al. Front Physiol 2022;13:860709","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC9420968"},{"id":"R33","rule":"Active recovery (12 min easy jog + 8 min stretch) helps jump next day, not sprint","finding":"CMJ at 24 h 42.6 cm (active, baseline 41.3) vs 39.2 cm (passive, baseline 40.5), p \u003c 0.05; 20 m sprint 3.12 vs 3.12 s, agility and flexibility no difference","population":"31 professional Spanish male players, 23.5 y (15 active, 16 passive)","brief":"Rey Lago-Penas Casais Lago-Ballesteros. J Hum Kinet 2012;31:121-9","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC3588659/"},{"id":"R34","rule":"After a match, muscle damage (CK) stays high at 40 h and settles by ~64 h; soreness lasts longer","finding":"CK above baseline post (p = 0.03) and at 40 h (p = 0.01), not at 64 h (p = 0.15); soreness higher at 40 h and 64 h (p \u003c= 0.004); CMJ no change","population":"10 professional English Championship players, 2 matches (FLAG: small sample)","brief":"Varley et al. J Hum Kinet 2017;60:93-99","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC5765789"},{"id":"R35","rule":"Concurrent training: lifting + endurance still builds muscle, but running and more endurance volume interfere","finding":"Hypertrophy ES 1.23 (strength only) vs 0.85 (concurrent); strength 1.76 vs 1.44; power 0.91 vs 0.55; running (not cycling) reduced hypertrophy and strength; endurance frequency r -0.26 to -0.35, duration r -0.29 to -0.75","population":"21 studies, 422 effect sizes (FLAG: not footballers)","brief":"Wilson et al. J Strength Cond Res 2012;26(8):2293-307","url":"https://pesquisa.bvsalud.org/sms/resource/pt/mdl-22002517"},{"id":"R36","rule":"More weekly sets per muscle = more growth (graded dose-response)","finding":"Each extra weekly set +0.37% muscle size (ES 0.023, P = 0.002); higher vs lower volume +3.9% (ES 0.241, P = 0.03); \u003c5 / 5-9 / 10+ sets trend P = 0.074","population":"15 studies, 34 treatment groups (FLAG: not footballers; population not in abstract)","brief":"Schoenfeld Ogborn Krieger. J Sports Sci 2017;35:1073-82 (volume/pages per secondary citation)","url":"https://pubmed.ncbi.nlm.nih.gov/27433992/"},{"id":"R37","rule":"Train each muscle group at least 2x/week for hypertrophy (same weekly volume)","finding":"Hypertrophy ES 0.49 (higher frequency) vs 0.30 (lower), P = 0.002; 2x/week beat 1x/week; 3x vs 2x unknown","population":"10 studies (FLAG: not footballers)","brief":"Schoenfeld Ogborn Krieger. Sports Med 2016;46(11):1689-97","url":"https://link.springer.com/10.1007/s40279-016-0543-8"},{"id":"R38","rule":"Very heavy sled sprints (80% body mass) raise horizontal force and 5 m sprint","finding":"Max horizontal force ES 0.80 (sled) vs 0.20 (control); force-application effectiveness ES 0.95 vs -0.11; 5 m sprint moderate vs small gain, 20 m small vs trivial (8 weeks)","population":"16 male amateur soccer players (FLAG: pilot, small sample; age and times not in abstract)","brief":"Morin Petrakos Jimenez-Reyes Brown Samozino et al. Int J Sports Physiol Perform 2017;12(6):840-4","url":"https://www.sponet.de/sponet/Record/4044989?lng=en"},{"id":"R39","rule":"Heavy sled sprints (load = 50-60% speed drop, ~94-120% body mass) ~2x/week improve 10-30 m sprint in pros","finding":"10 m 2.14 -> 2.07 s (-3.4%) and 20 m 3.43 -> 3.32 s (-3.1%) (50% drop group) vs control -0.9% / -1.1% (ns); HS50 vs control 10 m p = 0.03","population":"32 male professional Finnish Premier League players, 24.1 y (FLAG: control was a different team)","brief":"Lahti Huuhka Romero Bezodis Morin Hakkinen. PeerJ 2020;8:e10507","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7747683/"},{"id":"R40","rule":"Reactive agility (respond to cues) 2x/week for 6 weeks improves agility with and without ball more than pre-planned COD","finding":"Random Star Run with ball 25.8 -> 23.8 s (agility) vs 23.7 -> 23.9 s (COD), interaction p \u003c 0.001; without ball 17.2 -> 14.8 vs 16.7 -> 16.5 s; T-test improved in all; Loughborough passing test no change","population":"42 adult male amateur footballers, 27 y (COD 14, agility 13, dual-task agility 15)","brief":"Friebe et al. J Sports Sci Med 2024;23(2):276-88","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC11149080"},{"id":"R41","rule":"Video-aided imagery of a perfect pass for 8 weeks raises successful pass rate","finding":"Successful pass rate OR 1.19 (95% CI 1.06-1.33, P = 0.002) vs control; significant in U16 and U21 only","population":"69 national-league players in U16, U19, U21 and over-21 groups (FLAG: mostly youth, sex and session dose not in abstract)","brief":"Seif-Barghi Kordi Memari Mansournia Jalali-Ghomi. Asian J Sports Med 2012","url":"https://brieflands.com/journals/asjsm/articles/76708"},{"id":"R42","rule":"Imagery, self-talk and goal setting improve soccer skills and confidence (direction only)","finding":"18 studies, 584 players aged 7-39; 8 RCTs; imagery (8 studies) improved dribbling, passing, shooting and self-confidence; no pooled effect size","population":"Soccer players 7-39 y, 58% male, 37% female (FLAG: mixed ages and sexes, weak designs, no meta-analysis)","brief":"Slimani et al. J Sports Sci 2016;34(24):2338-49","url":"https://researchonline.ljmu.ac.uk/id/eprint/4778"},{"id":"R43","rule":"Self-talk with practice improves performance; instructional cues best for skill tasks","finding":"Overall ES 0.48 (32 studies, 62 effect sizes); larger for fine tasks, novel tasks, with training, instructional > motivational","population":"32 studies, mixed sports and levels (FLAG: not soccer-specific)","brief":"Hatzigeorgiadis Zourbanos Galanis Theodorakis. Perspect Psychol Sci 2011;6(4)","url":"https://www.psychologicalscience.org/journals/perspectives/1745691611413136/"},{"id":"R44","rule":"Dribbling at speed: train speed, agility and quickness at rising intensity (80% -> 90% -> 100%) and include max-speed dribble reps","finding":"8 wk SAQ vs general training (same volume): 20-m dribble 4.19 -> 3.97 s and 30-m dribble 5.73 -> 5.49 s (group x time p = .01); 22-m slalom dribble 14.93 -> 13.10 s; 30-m sprint 5.25 -> 4.99 s. General ball training: no change","population":"19 female U-20 national-level college players, 18.9 y, SAQ n = 9 (FLAG: female, small sample, groups not fully equal at baseline)","brief":"research/briefs/2026-12-15-dribble-speed.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC10936847"},{"id":"R45","rule":"Agility ladder alone does not improve dribbling or sprint speed beyond normal training (do not use it as the dribbling-speed method)","finding":"6 wk, 18 extra sessions: 30-m dribble -0.9% vs control -1.1%; slalom dribble +1.85% vs +1.04%; no significant group effect","population":"18 male U-13 players, 12.2 y (FLAG: youth, not adult)","brief":"research/briefs/2026-12-15-dribble-speed.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7386157"},{"id":"R46","rule":"Norm: D1 college freshmen sprint and jump (college marker for Pace and Power)","finding":"10 m 1.742 s; 30 m 4.150 s; 5 m 1.030 s; vertical jump 0.62 m; Yo-Yo IR2 893 m","population":"7 freshmen field players, one NCAA Division I men's team (17 players in the study; freshmen vs experienced not significantly different) (FLAG: very small sample)","brief":"Lockie et al. Sports 2016 (first author Lockie; checked 2026-12-17)","url":"https://www.mdpi.com/2075-4663/4/2/34"},{"id":"R47","rule":"Norm: professional sprint and jump (pro benchmark for 10 m)","finding":"10 m 1.57 s; 20 m 2.99 s; 30 m 4.55 s; CMJ 37.2 cm; squat jump 36.0 cm","population":"33 professional male players, Portuguese second division (LigaPro), 26.4 y","brief":"Barrera et al. Biology of Sport 2023: Predictors of linear sprint performance in professional football players","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC10108761/"},{"id":"R48","rule":"Norm: NCAA D3 national-champion squad off-season profile (college marker)","finding":"Estimated VO2max 53.6 ml/kg/min; vertical jump 61.8 cm; T-test 9.9 s; body fat 5.6%; Wingate peak 10.9 W/kg","population":"16 underclassmen from an NCAA Division III national championship men's team","brief":"Off-season physiological profiles of elite NCAA Division III male soccer players","url":"https://www.sponet.de/sponet/Record/4022935"},{"id":"R49","rule":"Norm: repeated-sprint and Yo-Yo values in senior professionals (pro benchmark for Engine)","finding":"6 x 40 m shuttle (20 s passive rest) mean 7.12-8.07 s; Yo-Yo IR1 1,348-2,520 m; 30-15 IFT 19.0-20.1 km/h","population":"Senior professional male players across the studies in a systematic review","brief":"Assessment of aerobic fitness and repeated sprint ability in elite male soccer: systematic review","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12106594/"},{"id":"R50","rule":"Norm: Loughborough passing and shooting tests separate elite from non-elite","finding":"Passing test 43.6 s elite vs 52.5 s non-elite; shot speed 80 vs 74 km/h; points per shot 1.34 vs 1.28 (no difference)","population":"24 elite (1st/2nd team) and 24 non-elite university male players","brief":"Ali et al. J Sports Sci 2007","url":"https://pubmed.ncbi.nlm.nih.gov/17852682/"},{"id":"R51","rule":"Scanning before receiving goes with slightly better pass completion","finding":"Mean 0.44 scans/s in the 10 s before receiving; completed passes 0.46 vs failed 0.40 scans/s; forwards scanned least","population":"27 professional players, one Premier League club, 21 matches, 9,574 possessions","brief":"Jordet et al. Front Psychol 2020","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC7573254"},{"id":"R52","rule":"Scanning did not separate super-elite from elite Champions League players","finding":"No group difference in scanning across 1,131 receptions; scanning did not predict performance","population":"36 male Champions League players, 18 super-elite paired with 18 elite teammates (FLAG: small exploratory sample)","brief":"Caso McGuckian and van der Kamp. Science and Medicine in Football 2024 (first author Caso; checked 2026-12-17)","url":"https://acuresearchbank.acu.edu.au/download/6c302e14f19b9687e7ae4c72b6b8f12a5d7501447369dd608eccb4cc085ddfe5/2009672/OA_McGuckian_2024_No_evidence_that_visual_exploratory_activity.pdf"},{"id":"R53","rule":"Heading practice for adult amateurs: max 10 headers per session, 1 heading session per week","finding":"Guideline: 10 headers per session, one session per week; limit headers after long balls or crosses over 35-45 m","population":"Adult amateur footballers (FLAG: governing-body guideline, not a trial)","brief":"The FA adult amateur heading guidance July 2021","url":"https://www.thefa.com/-/media/cfa/gloucestershirefa/files/news/news-item-2021-22/adult-amateur-heading-guidance---july-2021.ashx?la=en"},{"id":"R54","rule":"Scanning games 1-2x/week for 5 weeks raised scanning frequency","finding":"Scans per situation 0.88 -> 1.44 (p = 0.002), kept at retention 1.47; success with a scan before first touch 70.6% vs 62.5% without; but success of the next action did not rise pre to post (74.3% -> 67.1%, p = 0.074) and grassroots players did not improve scanning","population":"36 female U19 players, elite and grassroots (FLAG: off-population: female, under 19, non-random groups)","brief":"Hintermann et al. Front Sports Act Living 2025 (Heads Up Girls)","url":"https://www.frontiersin.org/articles/10.3389/fspor.2025.1602099/full"},{"id":"R55","rule":"Cooper 12-min distance converts to VO2max: VO2max = (metres - 504.9) / 44.73","finding":"Correlation with treadmill VO2max r = 0.897 (1968 abstract); the formula itself is the commonly used regression on Cooper's data and is NOT printed in the abstract","population":"115 male US Air Force personnel (FLAG: military men, not footballers)","brief":"Cooper. JAMA 1968 (formula)","url":"https://jamanetwork.com/journals/jama/article-abstract/337382"},{"id":"R56","rule":"Weekly sleep quest: aim for 7 h or more (under 7 h a night = habitual short sleep)","finding":"Habitual short sleep defined as \u003c 7 h/night; elite athletes are particularly prone to poor sleep; a fixed 7-9 h rule is called unlikely to be ideal, so needs are individual","population":"Elite athletes (narrative review + expert consensus, 19 authors) (FLAG: consensus, not a trial)","brief":"Walsh et al. BJSM 2021 Sleep and the athlete","url":"https://experts.arizona.edu/en/publications/sleep-and-the-athlete-narrative-review-and-2021-expert-consensus-/"},{"id":"R57","rule":"Weak foot: do ball drills (not games) with the weak foot only for an 8-week block; the strong foot does not get worse","finding":"After 8 weeks, the weak-foot-only group improved significantly more than controls on soccer-specific tests with the trained weak foot AND with the untrained dominant foot; foot-tapping tests the same (abstract gives no effect sizes)","population":"39 competitive male players 15-20 y, performance-matched, randomised (18 training, 21 control) (FLAG: partly under 18; numbers not in the abstract)","brief":"Haaland & Hoff. Scand J Med Sci Sports 2003;13(3):179-184; research/briefs/2026-12-17-ball-skills.md","url":"https://onlinelibrary.wiley.com/doi/10.1034/j.1600-0838.2003.00296.x"},{"id":"R58","rule":"Weak foot: keep about 20 min of weak-foot-only work, 3 x/week; gains fade once it stops","finding":"Weak-foot use index (0-10, filmed 5-a-side games) 0.95 -> 1.73 after 4 months; fell back to 1.45 four months after the training stopped; preferred-foot index 7.77 -> 7.00 (interaction p \u003c 0.001)","population":"50 boys, 9.5 y, randomised to two groups (26 / 24) (FLAG: off-population: children)","brief":"Guilherme Garganta Graca Seabra. Rev Bras Cineantropom Desempenho Hum 2015;17(2):125-135; research/briefs/2026-12-17-ball-skills.md","url":"https://scielo.br/j/rbcdh/a/YryTgDwgX6QNRBqgFR3SXmG/?lang=en"},{"id":"R59","rule":"Bilateral work: train receiving, passing and shooting with both feet in the same session","finding":"Only the bilateral group improved shooting and passing accuracy with both legs (p \u003c .001), plus agility and a technical skills index; abstract gives no means","population":"60 right-footed young male players, 15.8 y, randomised (FLAG: off-population: youth)","brief":"Ben Kahla et al. Perceptual and Motor Skills 2022;129(6):1804-1825; research/briefs/2026-12-17-ball-skills.md","url":"https://bibliographie.ub.uni-mainz.de/en/catalog/publication-170848"},{"id":"R60","rule":"Weak-foot training works to some extent, but the evidence is moderate quality and there is no proven dose","finding":"9 studies, 359 athletes (6 soccer studies): gains in sport skills, strength, jumping, balance; mean PEDro 4.22; only 1 study blinded; durations 8 weeks to 16 months","population":"Athletes in 9 studies, mostly male, many youth","brief":"Zhang Jin Sun Zhang. Front Physiol 2025; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12328409/"},{"id":"R61","rule":"Weak-foot goal: even World Cup players rarely use the weak foot for first touches and passes, so a usable left foot is an edge","finding":"About 79% right-footed; very few players used both feet equally; when used, weak-foot skill was on average similar; first touches, passes, dribbles and tackles were rarely done well with the weak foot","population":"236 players from 16 teams at the 1998 World Cup","brief":"Carey et al. J Sports Sci 2001;19(11):855-864; research/briefs/2026-12-17-ball-skills.md","url":"https://pubmed.ncbi.nlm.nih.gov/11695507"},{"id":"R62","rule":"Weak-foot shooting baseline: expect shot spread about 1.7 x larger with the weak foot; track spread, not only hits","finding":"95% ellipse area at 11 m: preferred foot 6.17 m2 (straight) / 6.62 m2 (cross); non-preferred 10.22 / 11.50 m2 (foot effect p \u003c 0.001)","population":"16 right-footed recreational players, 20.6 y, 13 men and 3 women (FLAG: small sample)","brief":"Shimotashiro & Shinya. Front Sports Act Living 2024; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC11427314/"},{"id":"R63","rule":"Finishing accuracy work at about 75% of max power first; full power spreads shots more","finding":"Accuracy-focused shots at 72.6% of max ball speed: radial error 1.76 m; power-focused at 92.2%: 2.39 m (unpadded boot)","population":"9 skilled male university players, 22.8 y (FLAG: very small sample; the study was about boot padding)","brief":"Okholm Kryger Mitchell Zhou Forrester. Sports Engineering 2020;23:18; research/briefs/2026-12-17-ball-skills.md","url":"https://link.springer.com/article/10.1007/s12283-020-00330-1"},{"id":"R64","rule":"When shooting, focus on the target, not on the kicking leg, and pick your own target","finding":"Accuracy improved over practice in all groups (p = 0.002); leg-focus without choice had the highest error at retention (59.8); target-focus-with-choice beat leg-focus groups in post hoc tests (d about 1.2-1.8) but focus x choice interaction was not significant","population":"90 physically active male university students, 21-25 y, not club players (FLAG: low statistical power about 0.51)","brief":"Niznikowski et al. Sports (Basel) 2025;13(10):332; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12568229/"},{"id":"R65","rule":"Placed shots: lock the eyes on the exact target spot before and during the kick (quiet eye)","finding":"After quiet-eye training: more accurate and 50% fewer shots saved than placebo at retention; the accuracy advantage was gone in a pressure shoot-out","population":"20 university soccer players (10 quiet-eye, 10 placebo) (FLAG: small sample; abstract only, no accuracy numbers)","brief":"Wood & Wilson. Cognitive Processing 2011;12:257-266; research/briefs/2026-12-17-ball-skills.md","url":"https://link.springer.com/doi/10.1007/s10339-011-0393-0"},{"id":"R66","rule":"Noise rule: shooting precision varies about 24% and passing about 10% day to day, so smaller changes are not proof","finding":"Test-retest CV: precision passing 10.0%, shooting 23.5%; success passing 11.7%, shooting 14.4%; ball speed 6.5-6.9%; professionals beat recreational players on at least one measure per skill","population":"20 male players: 10 professional, 10 recreational","brief":"Russell Benton Kingsley. J Sports Sci 2010;28(13):1399-1408; research/briefs/2026-12-17-ball-skills.md","url":"https://researchportal.northumbria.ac.uk/en/publications/reliability-and-construct-validity-of-soccer-skills-tests-that-me/"},{"id":"R67","rule":"Passing accuracy needs deliberate target-passing drills; small-sided games alone did not improve it","finding":"Error at 10 m after passing drills: stationary 0.56 -> 0.43 m, rolling ball 0.68 -> 0.48 m, moving target 0.97 -> 0.73 m; small-sided games group stationary 0.52 -> 0.71 m (worse), no change on the others","population":"17 youth female players, 12.7 y, top-10 Swedish team (9 drills, 8 games) (FLAG: off-population: female youth, small sample)","brief":"Carlsson Broman Isberg Carlsson. Front Sports Act Living 2025;7:1506563; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12043672"},{"id":"R68","rule":"Vary passing practice (differential learning): change foot, foot surface or body constraint every block","finding":"Successful passes per game 10.32 -> 13.03 (+26%) with variation vs 10.15 -> 11.31 (+11%) without (time x group p = 0.002); successful shots no group difference","population":"20 male amateur U20 players, 18-19 y, randomised (FLAG: small sample)","brief":"Hamaidi Dhahbi et al. Biology of Sport 2025; research/briefs/2026-12-17-ball-skills.md","url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12884887/"},{"id":"R69","rule":"Mix game-like practice with repetition drills; both improved technique, but evidence quality is moderate","finding":"35 intervention studies (27 with controls); 26 of 51 technical (perceptual-motor) effect sizes significant (51%); mean quality 55.65% (Downs and Black)","population":"Soccer players in 35 studies, mostly youth","brief":"Bergmann Gray Wachsmuth Honer. Front Psychol 2021;12:772201; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC8675907/"},{"id":"R70","rule":"First-touch and passing test noise: accuracy-type ball tests vary 8-20% between days","finding":"Accuracy tasks ICC 0.71-0.91, CV 8.08-19.87%; time tasks CV 1.78-4.5%; first-touch-and-pass task near a learning effect (p = 0.052)","population":"31 elite youth male players, 13.5 y (FLAG: off-population: youth)","brief":"Dolata et al. J Sports Sci Med 2025;24(2):277-291; research/briefs/2026-12-17-ball-skills.md","url":"https://pmc.ncbi.nlm.nih.gov/articles/PMC12131152/"},{"id":"R71","rule":"Tablet use 2 h before bed did not clearly hurt sleep or next-day performance in athletes","finding":"No significant differences in sleep quality, quantity or next-day performance between tablet and no-tablet conditions; melatonin rose more after reading than puzzles on a tablet (P = 0.02); sleepiness tended higher after reading vs puzzles without a tablet (d = 0.80)","population":"8 highly trained netball players (FLAG: very small sample, sex not in abstract, not footballers)","brief":"Jones et al. J Sports Sci 2018;36(2):162-170","url":"https://researchnow.flinders.edu.au/en/publications/evening-electronic-device-use-the-effects-on-alertness-sleep-and-/"},{"id":"R72","rule":"Using several devices in the evening went with more trouble falling asleep in athletes","finding":"Multiple evening devices associated with more perceived difficulty falling asleep (B = 0.22, p = 0.03); no association with other sleep measures; most used devices 0-30 min before sleep; time in bed 8:20 +/- 1:21 h","population":"70 well-trained athletes, 44 female and 26 male, 21 +/- 4 y, team and individual sports (FLAG: self-report diary, association only)","brief":"Jones et al. J Sports Sci 2019;37(8):864-870","url":"https://researchnow.flinders.edu.au/en/publications/evening-electronic-device-use-and-sleep-patterns-in-athletes/"}];</script>
 <script>
 (function () {
   'use strict';
@@ -2262,16 +2488,24 @@ window.CoachSkills = module.exports; })();
       var live = res.mode === 'live', rows = live ? X.toObjects(res.values) : SAMPLE_ROWS;
       var today = live ? L.todayNY() : '2027-01-04';
       $('sk-note').textContent = live ? (rows.length ? 'From your Daily Report. Ratings move only with real tests; training fills the XP line under each bar.' : 'No log yet.') : 'SAMPLE DATA (not yours): ' + (res.notice || 'connect your sheet to see your real ratings.');
-      renderSkills(K.profile(rows, { today: today, library: window.COACH_LIBRARY || [] }), live);
-      loadQuests(rows, live, today);
+      S.readGame().then(function (g) {
+        var sh = Rw.unlocks(rows, g.rows, today, 0).shieldDates, prof = K.profile(rows, { today: today, library: window.COACH_LIBRARY || [], shieldDates: sh });
+        renderSkills(prof, live);
+        skState = { rows: rows, live: live, today: today, game: g.rows, note: g.notice, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
+        renderQuests();
+      });
     });
   }
 
   // ---- Quests, coins and prize shop: all numbers from CoachRewards (src/skills/rewards.js, tested). ----
   var Rw = window.CoachRewards, planVm = null, skState = null, armed = null;
-  function loadQuests(rows, live, today) {
-    S.readGame().then(function (g) { skState = { rows: rows, live: live, today: today, game: g.rows, note: g.notice }; renderQuests(); });
+  var openSide = null;
+  function photo() { try { return localStorage.getItem('coach.photo') || ''; } catch (e) { return ''; } }
+  function looks(u) {   // best unlocked title, skin, flame and frame (all earned, never bought)
+    function last(list) { var g = list.filter(function (x) { return x.got; }); return g.length ? g[g.length - 1] : null; }
+    return { title: last(u.titles), skin: last(u.skins), flame: last(u.flames), frame: last(u.frames) };
   }
+  function applyFrame(pathId, fr) { var pa = $(pathId); if (!pa) return; pa.setAttribute('stroke', fr ? (fr.id === 'frame-diamond' ? '#7FB2FF' : '#F2B705') : 'none'); pa.setAttribute('stroke-width', fr ? '5' : '0'); }
   function qline(done, label, coins) {
     var r = el('div', 'ql' + (done ? ' done' : '')); r.appendChild(el('span', 'ck')); r.appendChild(el('span', '', label)); r.appendChild(el('span', 'c', '+' + coins)); return r;
   }
@@ -2283,57 +2517,118 @@ window.CoachSkills = module.exports; })();
   }
   function renderQuests() {
     if (!skState || !Rw) return;
-    var st = skState, w = Rw.wallet(st.rows, st.game, st.today);
+    var st = skState, w = Rw.wallet(st.rows, st.game, st.today), u = Rw.unlocks(st.rows, st.game, st.today, st.ach || 0), lk = looks(u);
     $('sk-coins').textContent = w.balance + ' coins';
     $('sk-game-note').textContent = st.note || (st.live ? '' : 'Sample: coins from the sample log, saved on this screen only.');
-    // Title and card skin: latest won or bought
-    var t = w.titles[w.titles.length - 1]; $('sk-title').hidden = !t; if (t) $('sk-title').textContent = Rw.PRIZE_BY_ID[t].name.replace('Title: ', '') + ' · ' + w.titles.length + ' title' + (w.titles.length === 1 ? '' : 's');
-    var skins = w.owned.filter(function (id) { return Rw.PRIZE_BY_ID[id].kind === 'skin'; }), hero = $('sk-hero');
-    hero.className = 'sk-hero' + (skins.length ? ' ' + skins[skins.length - 1] : '');
+    $('sk-title').hidden = !lk.title; if (lk.title) $('sk-title').textContent = 'Title: ' + lk.title.name;
+    $('sk-hero').className = 'sk-hero' + (lk.skin ? ' ' + lk.skin.id : '');
+    $('sk-fire').classList.remove('flame-blue', 'flame-purple', 'flame-white'); if (lk.flame) $('sk-fire').classList.add(lk.flame.id);
+    applyFrame('sk-badge', lk.frame);
     // Daily
     var d = $('sk-daily'); d.textContent = ''; d.appendChild(el('div', 'k', 'Daily quests'));
     var dq = Rw.dailyQuests(st.rows, st.game, st.today);
     if (!dq) d.appendChild(el('p', 'notice', 'Shabbat: no quests today. Rest is part of the game.'));
     else { dq.quests.forEach(function (q) { d.appendChild(qline(q.done, q.label, q.coins)); }); d.appendChild(qline(dq.bonus.done, 'All three today', dq.bonus.coins)); }
-    // Research picks: 6 AM quest + 1 PM options (from today's plan)
+    // Research picks: 6 AM quest + 1 PM options (+ reroll = any open quest from the bank)
     var r = $('sk-research'); r.textContent = ''; r.appendChild(el('div', 'k', 'Research: pick one (+' + Rw.COINS.research + ')'));
     var picks = st.game.filter(function (g) { return K.normDate(g.Date) === st.today && String(g.Type).toUpperCase() === 'PICK'; });
     var opts = []; if (planVm && planVm.quest) opts.push({ id: planVm.quest.id, title: planVm.quest.title, details: planVm.quest.details, when: '6 AM' });
     (planVm ? planVm.research : []).forEach(function (o) { opts.push({ id: o.id, title: o.title, details: o.details, when: '1 PM' }); });
     if (!dq) r.appendChild(el('p', 'notice', 'No research picks on Shabbat.'));
     else if (!opts.length) r.appendChild(el('p', 'notice', 'No research options in today\'s plan yet.'));
-    opts.forEach(function (o) {
+    function pickBox(o, reroll) {
       var box = el('div', 'pick'); box.appendChild(el('b', '', o.when + ' · ' + o.title)); box.appendChild(el('p', '', o.details));
-      var got = picks.some(function (g) { return g.Item === o.id; });
-      if (got) box.appendChild(el('p', '', 'Picked. Tell Claude: "run quest ' + o.id + '".'));
-      else if (dq) { var b = el('button', 'tag', picks.length ? 'Pick this too' : 'Pick'); b.type = 'button'; b.style.minHeight = '44px';
-        b.addEventListener('click', function () { var pr = Rw.pickRow(o.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0]; }); box.appendChild(b); }
-      r.appendChild(box);
-    });
+      if (picks.some(function (g) { return g.Item === o.id; })) box.appendChild(el('p', '', 'Picked. Tell Claude: "run quest ' + o.id + '".'));
+      else if (dq) { var b = el('button', 'tag', reroll ? 'Use reroll: pick this' : picks.length ? 'Pick this too' : 'Pick'); b.type = 'button'; b.style.minHeight = '44px';
+        b.addEventListener('click', function () { var pr = reroll ? Rw.rerollRow(u, o.id, st.today) : Rw.pickRow(o.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0]; }); box.appendChild(b); }
+      return box;
+    }
+    opts.forEach(function (o) { r.appendChild(pickBox(o, false)); });
+    if (dq && window.CoachQuests) {
+      var rb = el('button', 'tag', u.rerolls ? 'Reroll (' + u.rerolls + '): choose any open topic' : 'Reroll unlocks in ' + u.picksToNextReroll + ' more picks'); rb.type = 'button'; rb.style.minHeight = '44px'; rb.style.marginTop = '8px'; rb.disabled = !u.rerolls;
+      var list = el('div'); list.hidden = true;
+      rb.addEventListener('click', function () {
+        if (!list.children.length) { var done = window.COACH_QUESTS_DONE || [], shown = opts.map(function (o) { return o.id; });
+          window.CoachQuests.BANK.filter(function (q) { return done.indexOf(q.id) < 0 && shown.indexOf(q.id) < 0; }).forEach(function (q) { list.appendChild(pickBox({ id: q.id, title: q.area, details: q.ask, when: 'Reroll' }, true)); }); }
+        list.hidden = !list.hidden; });
+      r.appendChild(rb); r.appendChild(list);
+    }
+    // Side quests: up to 2 a day; harder pays more; x2 when a study backs it; a short note is the proof
+    var sd = $('sk-side'); sd.textContent = ''; var t = Rw.sideToday(st.game, st.today);
+    sd.appendChild(el('div', 'k', 'Side quests' + (t ? ' · ' + t.left + ' of ' + Rw.SIDE_PER_DAY + ' left today' : '')));
+    if (!t) sd.appendChild(el('p', 'notice', 'No side quests on Shabbat.'));
+    else {
+      var AREA = { film: 'Film study', sleep: 'Sleep', mind: 'Mindset' }, lastArea = '';
+      t.quests.forEach(function (q) {
+        if (q.area !== lastArea) { sd.appendChild(el('div', 'unl-h', AREA[q.area])); lastArea = q.area; }
+        var row = el('div', 'sq' + (q.locked ? ' lock' : '') + (q.doneToday ? ' got' : '')), hb = el('button'); hb.type = 'button';
+        var nm = el('span'); nm.appendChild(el('b', '', q.name)); nm.appendChild(el('div', 'tier', q.tier + (q.src ? ' · x2 study ' + q.src : '')));
+        hb.appendChild(nm); hb.appendChild(el('span', 'c', q.locked ? 'locked' : '+' + q.coins)); row.appendChild(hb);
+        var body = el('div'); body.hidden = openSide !== q.id;
+        body.appendChild(el('p', '', q.ask));
+        if (q.flag) body.appendChild(el('p', 'src', 'Study ' + q.src + ': ' + q.flag + '.'));
+        if (q.note) body.appendChild(el('p', 'src', q.note));
+        if (q.locked) body.appendChild(el('p', '', q.unlockHow + '.'));
+        else if (q.doneToday) body.appendChild(el('p', '', 'Done today.'));
+        else if (t.left) {
+          var ta = document.createElement('textarea'); ta.maxLength = 400; ta.placeholder = 'Your note: 1 to 3 lines (this is the proof)'; body.appendChild(ta);
+          var go = el('button', 'tag', 'Done: +' + q.coins); go.type = 'button'; go.style.minHeight = '44px'; go.style.marginTop = '6px';
+          go.addEventListener('click', function () { var sr = Rw.sideRow(st.game, q.id, st.today, ta.value); if (sr.ok) { openSide = null; gameSave(sr.row); } else $('sk-game-note').textContent = sr.errors[0]; });
+          body.appendChild(go);
+        }
+        hb.addEventListener('click', function () { openSide = body.hidden ? q.id : null; body.hidden = !body.hidden; });
+        row.appendChild(body); sd.appendChild(row);
+      });
+    }
     // Weekly
     var wk = $('sk-weekly'); wk.textContent = ''; wk.appendChild(el('div', 'k', 'Weekly quests (Sunday to Friday)'));
     var wq = Rw.weeklyQuests(st.rows, st.today);
     wq.quests.forEach(function (q) { wk.appendChild(qline(q.done, q.label + ' (' + q.progress + '/' + q.goal + ')', q.coins)); });
-    wk.appendChild(qline(wq.chest.done, 'Weekly chest: all three', wq.chest.coins + ' + title'));
+    wk.appendChild(qline(wq.chest.done, 'Weekly chest: all three', wq.chest.coins + ' + shield'));
     // Monthly boss
     var bo = $('sk-boss'); bo.textContent = ''; bo.appendChild(el('div', 'k', 'Monthly boss: test block'));
-    bo.appendChild(el('p', 'notice', 'Beat your last result on 3 tests in one test block (weeks 4 and 8): +' + Rw.COINS.boss + ' coins and a voucher for a real prize up to $' + Rw.REAL_BUDGET_PER_MONTH + '.'));
+    bo.appendChild(el('p', 'notice', 'Beat your last result on 3 tests in one test block (weeks 4 and 8): +' + Rw.COINS.boss + ' coins and a streak shield.'));
     var bs = Rw.bosses(st.rows), lb = bs[bs.length - 1];
     if (lb) bo.appendChild(el('p', '', 'Last test block ' + lb.date + ': better on ' + lb.better.length + ' test' + (lb.better.length === 1 ? '' : 's') + (lb.beaten ? '. Boss beaten!' : '.')));
-    if (w.vouchers) bo.appendChild(el('p', 'coins', w.vouchers + ' boss voucher' + (w.vouchers === 1 ? '' : 's') + ' ready: tap a real prize below.'));
-    // Shop
-    $('sk-budget').textContent = 'real prizes $' + w.realSpent + ' of $' + w.realBudget;
+    // Unlocked: earned by milestones and side quests, never bought
+    var un = $('sk-unlocks'); un.textContent = '';
+    var prof = K.streak(st.rows, st.today, u.shieldDates);
+    function grid(head, items) { un.appendChild(el('div', 'unl-h', head)); var g = el('div', 'unl'); items.forEach(function (x) { var c = el('div', x.got ? 'got' : ''); c.appendChild(el('b', '', x.name)); c.appendChild(el('span', '', x.how)); g.appendChild(c); }); un.appendChild(g); }
+    grid('Power-ups', [{ name: 'Streak shields: ' + prof.shieldsLeft, how: 'one per weekly chest or boss', got: prof.shieldsLeft > 0 },
+      { name: 'Quest rerolls: ' + u.rerolls, how: 'one per ' + Rw.REROLL_EVERY + ' research picks', got: u.rerolls > 0 },
+      { name: 'Hard film', how: Rw.HARD_UNLOCK + ' film quests', got: u.hardUnlocked.film }, { name: 'Hard sleep', how: Rw.HARD_UNLOCK + ' sleep quests', got: u.hardUnlocked.sleep },
+      { name: 'Hard mindset', how: Rw.HARD_UNLOCK + ' mindset quests', got: u.hardUnlocked.mind }]);
+    grid('Titles (side quests)', u.titles); grid('Card skins (side quests)', u.skins);
+    grid('Flame colours (best fire ' + u.bestStreak + ' days)', u.flames); grid('Badge frames (achievements)', u.frames);
+    var cards = [{ name: u.cards.inForm ? 'In-Form · ' + u.cards.inForm.rating : 'In-Form', how: 'a match rated 8.0+ (7 days)', got: !!u.cards.inForm }];
+    u.cards.heroes.forEach(function (h) { cards.push({ name: 'Hero · ' + h.date, how: h.G + ' goal' + (h.G > 1 ? 's' : '') + ' + ' + h.A + ' assist' + (h.A > 1 ? 's' : ''), got: true }); });
+    if (!u.cards.heroes.length) cards.push({ name: 'Hero', how: 'a goal and an assist in one match', got: false });
+    grid('Player cards', cards);
+    var got = [].concat(u.titles, u.skins, u.flames, u.frames).filter(function (x) { return x.got; }).length;
+    $('sk-unl-count').textContent = got + ' unlocked';
+    // Card photo: stays on this phone only (never sent to the sheet or the site)
+    un.appendChild(el('div', 'unl-h', 'Card photo'));
+    var ph = document.createElement('input'); ph.type = 'file'; ph.accept = 'image/*'; ph.setAttribute('aria-label', 'Choose a photo for your player card');
+    ph.addEventListener('change', function () {
+      var f = ph.files && ph.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () { var im = new Image(); im.onload = function () { var c = document.createElement('canvas'), z = 240, sc = Math.max(z / im.width, z / im.height); c.width = c.height = z;
+        c.getContext('2d').drawImage(im, (z - im.width * sc) / 2, (z - im.height * sc) / 2, im.width * sc, im.height * sc);
+        try { localStorage.setItem('coach.photo', c.toDataURL('image/jpeg', .82)); $('sk-game-note').textContent = 'Photo saved on this phone only.'; } catch (e) { $('sk-game-note').textContent = 'This phone could not save the photo.'; }
+        loadHome(); }; im.src = rd.result; };
+      rd.readAsDataURL(f);
+    });
+    un.appendChild(ph); un.appendChild(el('p', 'src', 'Your photo stays on this phone. It is never sent to your sheet or the website.'));
+    // Shop: only rewards you save up for
     var sh = $('sk-shop'); sh.textContent = '';
     Rw.PRIZES.forEach(function (p) {
-      var useV = p.kind === 'real' && w.vouchers > 0 && p.value <= Rw.REAL_BUDGET_PER_MONTH;
-      var c = Rw.canBuy(w, p.id, useV), own = w.owned.indexOf(p.id) >= 0 || w.titles.indexOf(p.id) >= 0;
-      var b = el('button', 'prize' + (own && p.kind !== 'real' ? ' own' : '') + (c.ok ? '' : ' no') + (armed === p.id ? ' arm' : '')); b.type = 'button';
-      b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'c', useV ? 'voucher' : p.coins + ' coins'));
-      b.appendChild(el('span', 'notice', armed === p.id ? 'Tap again to get it' : own && p.kind !== 'real' ? 'Yours' : c.ok ? (p.value ? 'about $' + p.value : 'free in real life') : c.reason));
+      var c = Rw.canBuy(w, p.id, st.today);
+      var b = el('button', 'prize' + (c.ok ? '' : ' no') + (armed === p.id ? ' arm' : '')); b.type = 'button';
+      b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'c', p.coins + ' coins'));
+      b.appendChild(el('span', 'notice', armed === p.id ? 'Tap again to get it' : c.ok ? (p.limit === 'week' ? 'once a week' : p.limit === 'month' ? 'once a month' : 'save up') : c.reason));
       b.addEventListener('click', function () {
         if (!c.ok || !dq) { $('sk-game-note').textContent = !dq ? 'The shop is closed on Shabbat.' : c.reason; return; }
         if (armed !== p.id) { armed = p.id; renderQuests(); return; }
-        var pr = Rw.prizeRow(w, p.id, st.today, useV); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0];
+        var pr = Rw.prizeRow(w, p.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0];
       });
       sh.appendChild(b);
     });
@@ -2449,8 +2744,11 @@ window.CoachSkills = module.exports; })();
   function loadHome() {
     S.readDaily().then(function (res) {
       var live = res.mode === 'live', rows = live ? X.toObjects(res.values) : SAMPLE_ROWS, today = live ? L.todayNY() : '2027-01-04';
-      if (live) { var w0 = K.streakWarning(K.streak(rows, today), today); warnBox('streak-warn', w0); warnBox('sk-warn', w0); }
-      S.readGame().then(function (g) { renderHome(K.profile(rows, { today: today, library: window.COACH_LIBRARY || [] }), rows, g.rows, today, live, g.notice); });
+      S.readGame().then(function (g) {
+        var sh = window.CoachRewards ? window.CoachRewards.unlocks(rows, g.rows, today, 0).shieldDates : [];
+        if (live) { var w0 = K.streakWarning(K.streak(rows, today, sh), today); warnBox('streak-warn', w0); warnBox('sk-warn', w0); }
+        renderHome(K.profile(rows, { today: today, library: window.COACH_LIBRARY || [], shieldDates: sh }), rows, g.rows, today, live, g.notice);
+      });
     });
   }
   function renderHome(p, rows, game, today, live, gameNote) {
@@ -2464,7 +2762,13 @@ window.CoachSkills = module.exports; })();
     $('h-streak').textContent = p.streak.days; $('h-fire').className = 'fire ' + (p.streak.days > 0 ? 'on' : 'off');
     var Rw2 = window.CoachRewards, w = Rw2 ? Rw2.wallet(rows, game, today) : null;
     $('h-coins').textContent = w ? w.balance : 0;
-    var t = w && w.titles[w.titles.length - 1]; $('h-title').textContent = t ? Rw2.PRIZE_BY_ID[t].name.replace('Title: ', '') : (p.ovr === null ? 'Log a Skill test to get your OVR' : 'Your player card');
+    var u = Rw2 ? Rw2.unlocks(rows, game, today, p.achievements.filter(function (a) { return a.unlocked; }).length) : null, lk = u ? looks(u) : {};
+    $('h-title').textContent = lk.title ? lk.title.name : (p.ovr === null ? 'Log a Skill test to get your OVR' : 'Your player card');
+    var inf = u && u.cards.inForm; $('h-card').className = 'pcard' + (inf ? ' inform' : lk.skin ? ' ' + lk.skin.id : '');
+    $('h-ovr-l').textContent = inf ? 'IN-FORM' : 'OVR';
+    var ph = photo(); $('h-photo').hidden = !ph; if (ph) $('h-photo').src = ph;
+    $('h-fire').classList.remove('flame-blue', 'flame-purple', 'flame-white'); if (lk.flame) $('h-fire').classList.add(lk.flame.id);
+    applyFrame('h-badge', lk.frame);
     // Today's quests: ring + chips (tap = go do it)
     var dq = Rw2 ? Rw2.dailyQuests(rows, game, today) : null, box = $('h-qchips'); box.textContent = '';
     if (!dq) { $('h-qcount').textContent = 'Shabbat: no quests today'; $('h-qcoins').textContent = ''; $('h-ring').style.strokeDashoffset = '94.2'; }
