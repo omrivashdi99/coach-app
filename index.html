@@ -659,7 +659,10 @@
     if (bad.length) { vm.errors.push('Today_Plan header is not "' + PLAN_HEADER.join(' | ') + '". Ask the coach to rewrite the tab.'); return vm; }
 
     var lastGroup = null, idx = 0;
+    var altRows = [];
     rows.slice(1).forEach(function (r, n) {
+      // ALT_ rows = the engine's short-sleep version of today (runner, 5:15 AM). Parsed separately into vm.alt.
+      if (/^ALT_/i.test(str(r[0])) && !opts.isAlt) { altRows.push([str(r[0]).slice(4)].concat(r.slice(1))); return; }
       var row = { section: str(r[0]).toUpperCase(), time: str(r[1]), title: str(r[2]), details: str(r[3]), source: str(r[4]), status: str(r[5]).toUpperCase(), line: n + 2 };
       if (!row.section) return;
       if (SECTIONS.indexOf(row.section) < 0) { vm.errors.push('Unknown section "' + row.section + '" on row ' + row.line + ' (not shown).'); return; }
@@ -697,6 +700,13 @@
       if (y === null) return -1;
       return x - y || a.order - b.order;
     });
+    vm.alt = null;
+    if (altRows.length && !opts.isAlt) {
+      var av = parsePlan([rows[0]].concat(altRows), { today: opts.today, isAlt: true });
+      av.errors = av.errors.filter(function (e) { return !/^No META/.test(e); });
+      if (av.meta && vm.meta && av.meta.date === vm.meta.date && av.meta.zone === 'YELLOW' && !av.errors.length) vm.alt = av;
+      else if (vm.meta) vm.errors.push('The short-sleep plan rows are broken, so the app cannot switch to them.');
+    }
     vm.held = vm.checks.length > 0 || (vm.meta && vm.meta.status === 'HELD');
     var today = opts.today;
     vm.stale = !!(vm.meta && today && vm.meta.date !== today);
@@ -881,21 +891,16 @@
     return h.slice(0, last + 1).map(function (c) { return Object.prototype.hasOwnProperty.call(row, c) ? row[c] : ''; });
   }
 
-  // Sleep recheck (the athlete, Dec 17: "recheck ONLY when I submit the sleep"). The PC builds the plan at 5:15 AM,
-  // before sleep is logged. Same rule as the engine (readiness-calculator.js SLEEP): under 6 h or "Poor"
-  // turns a GREEN day YELLOW. The changes mirror the engine's YELLOW rules; nothing else is decided here.
+  // Sleep recheck (the athlete, Dec 17: "recheck ONLY when I submit the sleep"). Same rule as the engine (readiness-calculator.js
+  // SLEEP; a test keeps them equal): under 6 h or "Poor" turns a GREEN day YELLOW. The YELLOW plan itself comes from the
+  // engine (ALT_ rows written by the PC at 5:15 AM); this only says whether to switch to it.
   var SLEEP_MIN_HOURS = 6;
   function sleepRecheck(vm, hours, quality) {
     if (!vm || !vm.meta || vm.meta.zone !== 'GREEN') return null;
     var h = hours === '' || hours === null || hours === undefined ? null : Number(hours);
     var short = h !== null && !isNaN(h) && h < SLEEP_MIN_HOURS, poor = str(quality).toLowerCase() === 'poor';
     if (!short && !poor) return null;
-    var titles = (vm.timeline || []).filter(function (it) { return it.section === 'SESSION'; }).map(function (it) { return str(it.title).toLowerCase(); });
-    var changes = [];
-    if (titles.some(function (t) { return /^gym:\s*strength-lower/.test(t); })) changes.push('Gym: no heavy legs today. Moderate upper-body session instead (45 min), no extra weight.');
-    if (titles.some(function (t) { return /^stamina:\s*intervals/.test(t); })) changes.push('Stamina: 20-min easy tempo run (about 80% max heart rate) instead of intervals (R08).');
-    changes.push('Keep total training to 75 min today.');
-    return { zone: 'YELLOW', why: 'Raised to YELLOW because of sleep (' + (h !== null && !isNaN(h) ? h + ' h' : '? h') + ', ' + (quality || 'quality not logged') + ').', changes: changes };
+    return { zone: 'YELLOW', hasPlan: !!vm.alt, why: 'short or poor sleep (' + (h !== null && !isNaN(h) ? h + ' h' : '? h') + ', ' + (quality || 'quality not logged') + ')' };
   }
 
   var api = {
@@ -2930,12 +2935,20 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
     var pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', 'M9 6l6 6-6 6'); pa.setAttribute('fill', 'none'); pa.setAttribute('stroke', 'currentColor'); pa.setAttribute('stroke-width', '2.2'); pa.setAttribute('stroke-linecap', 'round'); sv.appendChild(pa); return sv; };
   function shortDate(ymd) { var d = new Date(ymd + 'T12:00:00Z'); return isNaN(d) ? ymd : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
 
-  // Sleep recheck result for today, kept on the phone (coach.zoneFix). Applied over the PC's plan until the next run.
+  // Sleep recheck result for today, kept on the phone (coach.zoneFix). On a short-sleep check-in the screen shows ONE plan:
+  // the engine's YELLOW version (ALT_ rows from the PC). If the PC has not written one, the heavy plan is hidden, not edited.
   function zoneFix() { try { return JSON.parse(localStorage.getItem('coach.zoneFix') || 'null'); } catch (e) { return null; } }
   function applyZoneFix(vm) {
     var f = zoneFix();
     if (!vm || !vm.meta || !f || f.date !== vm.meta.date || vm.meta.zone !== 'GREEN') return vm;
-    vm.meta.zone = f.zone; vm.meta.why = f.why; vm.sleepChanges = f.changes || []; return vm;
+    var why = f.why;
+    if (vm.alt) {
+      var a = vm.alt; a.meta.why = why; a.warnings = vm.warnings; a.checks = vm.checks; a.quest = vm.quest; a.research = vm.research; a.logLink = vm.logLink;
+      a.held = vm.held; a.stale = vm.stale; a.errors = vm.errors; a.sleepSwitch = 'plan'; a.alt = null; return a;
+    }
+    vm.meta.zone = 'YELLOW'; vm.meta.why = why; vm.sleepSwitch = 'noplan';
+    vm.timeline = vm.timeline.filter(function (it) { return it.section === 'MEAL'; });
+    return vm;
   }
   var lastPlanRes = null;
   function renderPlan(res) {
@@ -2956,9 +2969,13 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
     if (vm.meta.week !== null) { $('week').hidden = false; $('week').textContent = 'Week ' + vm.meta.week + (vm.meta.lighter ? ' (lighter)' : ''); }
 
     var al = $('alerts'); al.textContent = '';
-    if (vm.sleepChanges && vm.sleepChanges.length) {
-      var sc = el('div', 'card alert rise warn'); sc.appendChild(el('b', '', 'Short sleep: today changed to YELLOW'));
-      vm.sleepChanges.forEach(function (c) { sc.appendChild(el('div', '', c)); }); al.appendChild(sc);
+    if (vm.sleepSwitch) {
+      var sc = el('div', 'card alert rise');
+      sc.appendChild(el('b', '', vm.sleepSwitch === 'plan' ? 'Short sleep: switched to the YELLOW plan' : 'Short sleep: today is YELLOW'));
+      sc.appendChild(el('span', '', vm.sleepSwitch === 'plan'
+        ? 'The coach made this version at 5:15 AM for a poor night. Your calendar still shows the GREEN plan: follow this screen.'
+        : 'The PC did not make a short-sleep plan (it needs the latest code), so the heavy sessions are hidden. Do light recovery only, and your calendar still shows the GREEN plan.'));
+      al.appendChild(sc);
     }
     L.alertRows(vm).forEach(function (a) {
       var c = el('div', 'card alert rise ' + a.kind);
@@ -3161,8 +3178,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
       if (!ok || !planVm) return;
       var fx = L.sleepRecheck(planVm, st.sleepHours, st.sleepQuality);
       if (!fx) return;
-      try { localStorage.setItem('coach.zoneFix', JSON.stringify({ date: planVm.meta.date, zone: fx.zone, why: fx.why, changes: fx.changes })); } catch (e) {}
-      $('m-result').textContent += ' Short sleep: today is now YELLOW. See Home for the changes.';
+      try { localStorage.setItem('coach.zoneFix', JSON.stringify({ date: planVm.meta.date, zone: fx.zone, why: fx.why })); } catch (e) {}
+      $('m-result').textContent += fx.hasPlan ? ' Short sleep: today switched to the YELLOW plan. See Home.' : ' Short sleep: today is YELLOW. See Home.';
       if (lastPlanRes) renderPlan(lastPlanRes);
     });
     // Sleep quest = a tap here, no note (the athlete, Dec 17). Written to Game_Log, never to Daily Report.
@@ -3389,8 +3406,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
         tb.textContent = '';
         var last = pr.tests.length ? pr.tests[pr.tests.length - 1] : null;
         tile(tb, last ? last.metres + ' m' : '-', last ? '12-min run, ' + last.date.slice(5) + (pr.firstToLast !== null && pr.tests.length > 1 ? ' (' + (pr.firstToLast >= 0 ? '+' : '') + pr.firstToLast + ' m since first)' : '') : '12-min run: no test yet', true);
-        tile(tb, pr.sleepAvg7 !== null ? pr.sleepAvg7 + ' h' : '-', pr.sleepAvg7 !== null ? 'sleep, 7-day average (' + pr.sleepNights7 + ' nights)' : 'sleep: none logged');
-        tile(tb, String(pr.sessions7), 'sessions, last 7 days');
+        // Sleep lives on the week card only (review, Dec 17: it was shown twice).
+        tile(tb, String(pr.sessions7), 'sessions, last 7 days', true);
         if (!live) tb.appendChild(el('p', 'notice', 'SAMPLE DATA (not yours): ' + (res.notice || 'open this page in Claude to see your sheet.')));
       });
       // Sunday review: the week ending last Sunday (today if Sunday). Numbers from src/weekly/review.js (tested).
