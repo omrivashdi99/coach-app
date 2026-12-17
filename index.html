@@ -572,7 +572,7 @@
       if (row.section === 'META') {
         if (vm.meta) { vm.errors.push('More than one META row (row ' + row.line + ' ignored).'); return; }
         var m = parseMeta(row.details);
-        vm.meta = { date: row.time, weekday: row.title, zone: m.zone, md: m.md, week: m.week, lighter: m.lighter, status: row.status || 'OK' };
+        vm.meta = { date: row.time, weekday: row.title, zone: m.zone, md: m.md, week: m.week, lighter: m.lighter, why: m.why, status: row.status || 'OK' };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(vm.meta.date)) vm.errors.push('META date "' + vm.meta.date + '" is not YYYY-MM-DD.');
         if (m.zone === 'UNKNOWN') vm.errors.push('META zone missing or not GREEN/YELLOW/RED.');
         return;
@@ -2385,7 +2385,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4"];
     $('day').textContent = shortDate(vm.meta.date) + (vm.held ? ' · on hold' : '');
     var z = $('zone'); z.className = 'badge ' + vm.meta.zone; z.textContent = vm.meta.zone;
     var zw = $('zone-why'), wz = vm.meta.zone === 'YELLOW' || vm.meta.zone === 'RED';
-    zw.hidden = !wz; zw.textContent = wz ? 'Why ' + vm.meta.zone + ': ' + (vm.meta.why || 'the plan did not say (it was made before this line existed).') + (vm.meta.zone === 'YELLOW' ? ' Train as planned, with care.' : ' Light work only today.') : '';
+    zw.hidden = !wz; zw.textContent = wz ? 'Why ' + vm.meta.zone + ': ' + (vm.meta.why ? vm.meta.why.replace(/\.?$/, '.') : 'the plan did not say (it was made before this line existed).') + (vm.meta.zone === 'YELLOW' ? ' Train as planned, with care.' : ' Light work only today.') : '';
     if (vm.meta.md) { $('md').hidden = false; $('md').textContent = vm.meta.md; }
     if (vm.meta.week !== null) { $('week').hidden = false; $('week').textContent = 'Week ' + vm.meta.week + (vm.meta.lighter ? ' (lighter)' : ''); }
 
