@@ -204,6 +204,12 @@
     background:color-mix(in srgb,var(--accent) 12%,var(--card)); border:1.5px solid var(--accent); transition:transform .15s; }
   .nextup .k { font:700 11px Inter,sans-serif; letter-spacing:.1em; color:var(--accent); text-transform:uppercase; } .nextup .t { font-weight:700; font-size:16px; } .nextup .w { font-size:12.5px; color:var(--muted); }
   .nextup .cd { font:700 18px "Space Grotesk",sans-serif; color:var(--accent); text-align:right; } .nextup .cd small { display:block; font:500 11px Inter,sans-serif; color:var(--muted); }
+  .goal { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:10px 14px; margin:0 0 10px; border-radius:18px; background:var(--card); border:1px solid color-mix(in srgb,#F2B705 40%,var(--line)); transition:transform .15s; }
+  .goal:active { transform:scale(.97); } .goal:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .goal .gk { grid-column:1 / -1; font:700 11px Inter,sans-serif; letter-spacing:.1em; color:#F2B705; text-transform:uppercase; } .goal b { font-size:15px; } .goal .gc { font:700 13px "Space Grotesk",sans-serif; color:#F2B705; }
+  .goal .gbar { grid-column:1 / -1; height:8px; border-radius:5px; background:#26382E; overflow:hidden; } .goal .gbar i { display:block; height:100%; background:#F2B705; border-radius:5px; transform-origin:left; transform:scaleX(0); }
+  .goal small { grid-column:1 / -1; font-size:12px; color:var(--muted); }
+  .prize.goalp { border-color:#F2B705; opacity:1; } .prize .lock { font-size:12px; color:var(--muted); }
   .focus { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; margin:0 0 6px; scrollbar-width:none; }
   .fchip { all:unset; box-sizing:border-box; cursor:pointer; flex:0 0 auto; min-width:128px; padding:8px 10px; border-radius:14px; background:var(--card); border:1px solid var(--line); font-size:12.5px; transition:transform .15s; }
   .fchip b { display:flex; justify-content:space-between; font-size:13px; } .fchip .trk { margin-top:6px; height:6px; }
@@ -277,6 +283,7 @@
         <div class="qhead"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#26382E" stroke-width="4"/><circle id="h-ring" cx="18" cy="18" r="15" fill="none" stroke="#C8F135" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/></svg><b id="h-qcount">Today's quests</b><span class="coins" id="h-qcoins"></span></div>
         <div class="qchips" id="h-qchips"></div>
       </div>
+      <button class="goal" id="h-goal" type="button" hidden><span class="gk">Saving for</span><b id="h-goal-n"></b><span class="gc" id="h-goal-c"></span><span class="gbar"><i id="h-goal-bar"></i></span><small id="h-goal-note"></small></button>
       <button class="nextup" id="h-next" type="button" hidden></button>
       <p class="notice h-note" id="h-note"></p>
     </div>
@@ -337,6 +344,7 @@
     <div class="sect"><h2>Unlocked</h2><span class="count" id="sk-unl-count"></span></div>
     <div class="card" id="sk-unlocks"></div>
     <div class="sect"><h2>Shop</h2><span class="count">save up for these</span></div>
+    <p class="notice" style="font-size:12.5px;margin:0 4px 6px">Tap a prize twice to get it. Not enough coins yet? Tap twice to make it your goal on Home.</p>
     <p class="notice" id="sk-game-note"></p>
     <div class="shop" id="sk-shop"></div>
     <div id="sk-attrs"></div>
@@ -1839,9 +1847,14 @@ window.CoachSkills = module.exports; })();
     { id: 'headphones', name: 'Gym headphones', coins: 2000, limit: 'none' },
     { id: 'day-trip', name: 'Day trip with friends', coins: 1500, limit: 'none' },
     { id: 'match-tickets', name: 'Tickets to a live pro match', coins: 2500, limit: 'none' },
+    { id: 'cologne', name: 'A nice cologne', coins: 1200, limit: 'none' },
     { id: 'sneakers', name: 'New casual sneakers', coins: 2500, limit: 'none' },
-    { id: 'boots', name: 'New boots (save up a few months)', coins: 3000, limit: 'none' }
+    { id: 'boots', name: 'New boots (save up a few months)', coins: 3000, limit: 'none', minRank: 'Silver' },
+    { id: 'weekend-away', name: 'A weekend away (the big goal)', coins: 6000, limit: 'none', minRank: 'Silver' }
   ];
+  // Rank lock (the athlete, Dec 17): the biggest prizes also need a match rank, so they are earned on the pitch too.
+  var RANK_ORDER = ['Unranked', 'Bronze', 'Silver', 'Gold', 'Elite', 'Platinum', 'Diamond', 'Legend'];
+  function rankOk(rank, minRank) { return !minRank || RANK_ORDER.indexOf(str(rank) || 'Unranked') >= RANK_ORDER.indexOf(minRank); }
   var PRIZE_BY_ID = {}; PRIZES.forEach(function (p) { PRIZE_BY_ID[p.id] = p; });
 
   // Side quests. src = library row that shows the habit helps -> coins x2. FLAG text shown next to weak evidence.
@@ -2078,9 +2091,10 @@ window.CoachSkills = module.exports; })();
     });
     return { earned: earned, spent: spent, balance: earned - spent, owned: owned, history: history };
   }
-  function canBuy(w, prizeId, ymd) {
+  function canBuy(w, prizeId, ymd, rank) {
     var p = PRIZE_BY_ID[prizeId];
     if (!p) return { ok: false, reason: 'Not in the shop.' };
+    if (!rankOk(rank, p.minRank)) return { ok: false, locked: true, reason: 'Unlocks at ' + p.minRank + ' rank.' };
     if (w.balance < p.coins) return { ok: false, reason: 'Need ' + (p.coins - w.balance) + ' more coins.' };
     var same = w.owned.filter(function (o) { return o.id === p.id; });
     if (p.limit === 'week' && same.some(function (o) { return weekStart(o.date) === weekStart(ymd); })) return { ok: false, reason: 'Once a week. Next one on Sunday.' };
@@ -2093,13 +2107,27 @@ window.CoachSkills = module.exports; })();
     if (weekday(ymd) === 6) return { ok: false, errors: ['No quests on Shabbat.'] };
     return { ok: true, row: { Date: ymd, Type: 'PICK', Item: questId, Note: '' } };
   }
-  function prizeRow(w, prizeId, ymd) {
+  function prizeRow(w, prizeId, ymd, rank) {
     if (weekday(ymd) === 6) return { ok: false, errors: ['The shop is closed on Shabbat.'] };
-    var c = canBuy(w, prizeId, ymd); if (!c.ok) return { ok: false, errors: [c.reason] };
+    var c = canBuy(w, prizeId, ymd, rank); if (!c.ok) return { ok: false, errors: [c.reason] };
     return { ok: true, row: { Date: ymd, Type: 'PRIZE', Item: prizeId, Note: '' } };
   }
+  // Savings goal: the latest GOAL row pins one prize; buying it (on or after that day) clears the goal.
+  function goalRow(prizeId, ymd) {
+    if (!PRIZE_BY_ID[str(prizeId)]) return { ok: false, errors: ['Not in the shop.'] };
+    if (weekday(ymd) === 6) return { ok: false, errors: ['The shop is closed on Shabbat.'] };
+    return { ok: true, row: { Date: ymd, Type: 'GOAL', Item: str(prizeId), Note: '' } };
+  }
+  function goal(w, gameLog, today, rank) {
+    var g = null;
+    (gameLog || []).forEach(function (r) { if (str(r.Type).toUpperCase() === 'GOAL' && PRIZE_BY_ID[str(r.Item)] && nd(r.Date) <= today) g = { id: str(r.Item), date: nd(r.Date) }; });
+    if (!g) return null;
+    if (w.owned.some(function (o) { return o.id === g.id && o.date >= g.date; })) return null;
+    var p = PRIZE_BY_ID[g.id], have = Math.max(0, Math.min(w.balance, p.coins));
+    return { prize: p, have: have, need: p.coins, left: p.coins - have, pct: have / p.coins, rankOk: rankOk(rank, p.minRank), since: g.date };
+  }
 
-  var api = { GAME_START: GAME_START, COINS: COINS, PRIZES: PRIZES, PRIZE_BY_ID: PRIZE_BY_ID, SIDE: SIDE, SIDE_BY_ID: SIDE_BY_ID, TIER_COINS: TIER_COINS,
+  var api = { GAME_START: GAME_START, COINS: COINS, PRIZES: PRIZES, RANK_ORDER: RANK_ORDER, rankOk: rankOk, goal: goal, goalRow: goalRow, PRIZE_BY_ID: PRIZE_BY_ID, SIDE: SIDE, SIDE_BY_ID: SIDE_BY_ID, TIER_COINS: TIER_COINS,
     WINGERS: WINGERS, STRIKERS: STRIKERS, TITLES: TITLES, SKINS: SKINS, FLAMES: FLAMES, FRAMES: FRAMES, SIDE_PER_DAY: SIDE_PER_DAY, HARD_UNLOCK: HARD_UNLOCK, REROLL_EVERY: REROLL_EVERY,
     SLEEP_OK_HOURS: SLEEP_OK_HOURS, GAME_LOG_HEADER: ['Date', 'Type', 'Item', 'Note'],
     dailyQuests: dailyQuests, weeklyQuests: weeklyQuests, bosses: bosses, wallet: wallet, canBuy: canBuy, pickRow: pickRow, prizeRow: prizeRow,
@@ -2497,7 +2525,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4"];
       S.readGame().then(function (g) {
         var sh = Rw.unlocks(rows, g.rows, today, 0).shieldDates, prof = K.profile(rows, { today: today, library: window.COACH_LIBRARY || [], shieldDates: sh });
         renderSkills(prof, live);
-        skState = { rows: rows, live: live, today: today, game: g.rows, note: g.notice, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
+        skState = { rows: rows, live: live, today: today, game: g.rows, note: g.notice, rank: prof.match.rank, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
         renderQuests();
       });
     });
@@ -2626,15 +2654,21 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4"];
     un.appendChild(ph); un.appendChild(el('p', 'src', 'Your photo stays on this phone. It is never sent to your sheet or the website.'));
     // Shop: only rewards you save up for
     var sh = $('sk-shop'); sh.textContent = '';
+    var rank = st.rank, gl = Rw.goal(w, st.game, st.today, rank);
     Rw.PRIZES.forEach(function (p) {
-      var c = Rw.canBuy(w, p.id, st.today);
-      var b = el('button', 'prize' + (c.ok ? '' : ' no') + (armed === p.id ? ' arm' : '')); b.type = 'button';
+      var c = Rw.canBuy(w, p.id, st.today, rank), isGoal = gl && gl.prize.id === p.id;
+      var canPin = !c.ok && !isGoal && (c.locked || w.balance < p.coins);   // short on coins or rank: tap twice to pin as your goal
+      var b = el('button', 'prize' + (c.ok ? '' : ' no') + (armed === p.id ? ' arm' : '') + (isGoal ? ' goalp' : '')); b.type = 'button';
       b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'c', p.coins + ' coins'));
-      b.appendChild(el('span', 'notice', armed === p.id ? 'Tap again to get it' : c.ok ? (p.limit === 'week' ? 'once a week' : p.limit === 'month' ? 'once a month' : 'save up') : c.reason));
+      if (p.minRank) b.appendChild(el('span', 'lock', (Rw.rankOk(rank, p.minRank) ? '✓ ' : '🔒 ') + p.minRank + ' rank needed'));
+      b.appendChild(el('span', 'notice', armed === p.id ? (c.ok ? 'Tap again to get it' : 'Tap again to make it your goal')
+        : isGoal ? 'Your goal' + (c.ok ? ' · tap to get it' : '') : c.ok ? (p.limit === 'week' ? 'once a week' : p.limit === 'month' ? 'once a month' : 'save up') : c.reason));
       b.addEventListener('click', function () {
-        if (!c.ok || !dq) { $('sk-game-note').textContent = !dq ? 'The shop is closed on Shabbat.' : c.reason; return; }
+        if (!dq) { $('sk-game-note').textContent = 'The shop is closed on Shabbat.'; return; }
+        if (!c.ok && !canPin) { $('sk-game-note').textContent = c.reason; return; }
         if (armed !== p.id) { armed = p.id; renderQuests(); return; }
-        var pr = Rw.prizeRow(w, p.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0];
+        var pr = c.ok ? Rw.prizeRow(w, p.id, st.today, rank) : Rw.goalRow(p.id, st.today);
+        if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0];
       });
       sh.appendChild(b);
     });
@@ -2768,10 +2802,18 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4"];
     $('h-streak').textContent = p.streak.days; $('h-fire').className = 'fire ' + (p.streak.days > 0 ? 'on' : 'off');
     var Rw2 = window.CoachRewards, w = Rw2 ? Rw2.wallet(rows, game, today) : null;
     $('h-coins').textContent = w ? w.balance : 0;
+    // Savings goal (pinned in the shop): coins toward one prize, plus the rank lock if it has one
+    var gb = $('h-goal'), go = Rw2 && w ? Rw2.goal(w, game, today, p.match.rank) : null; gb.hidden = !Rw2;
+    if (go) {
+      $('h-goal-n').textContent = go.prize.name; $('h-goal-c').textContent = go.have + ' / ' + go.need;
+      $('h-goal-note').textContent = go.left > 0 ? go.left + ' coins to go' + (go.rankOk ? '' : ' · unlocks at ' + go.prize.minRank + ' rank') : (go.rankOk ? 'You can get it now in the shop' : 'Coins ready · unlocks at ' + go.prize.minRank + ' rank');
+      anim($('h-goal-bar'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + go.pct + ')' }], { duration: 900, delay: 250, easing: SPRING, fill: 'forwards' });
+    } else { $('h-goal-n').textContent = 'Pick a prize to save for'; $('h-goal-c').textContent = ''; $('h-goal-note').textContent = 'Tap, then tap a prize in the shop twice to pin it.'; $('h-goal-bar').style.transform = 'scaleX(0)'; }
     var u = Rw2 ? Rw2.unlocks(rows, game, today, p.achievements.filter(function (a) { return a.unlocked; }).length) : null, lk = u ? looks(u) : {};
     $('h-title').textContent = lk.title ? lk.title.name : (p.ovr === null ? 'Log a Skill test to get your OVR' : 'Your player card');
     var inf = u && u.cards.inForm; $('h-card').className = 'pcard' + (inf ? ' inform' : lk.skin ? ' ' + lk.skin.id : '');
     $('h-ovr-l').textContent = inf ? 'IN-FORM' : 'OVR';
+    $('h-goal').onclick = function () { show('skills'); setTimeout(function () { var r = $('sk-shop'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700); };
     var ph = photo(); $('h-photo').hidden = !ph; if (ph) $('h-photo').src = ph;
     $('h-fire').classList.remove('flame-blue', 'flame-purple', 'flame-white'); if (lk.flame) $('h-fire').classList.add(lk.flame.id);
     applyFrame('h-badge', lk.frame);
