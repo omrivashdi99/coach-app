@@ -327,6 +327,8 @@
   .choices.line { display:flex; gap:6px; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
   .choices.line button { flex:0 0 auto; min-width:48px; padding:10px 12px; font-size:16px; scroll-snap-align:start; }
   #pane-s label, #pane-m label { margin:10px 0 5px; }
+  .rc .rctag { display:inline-block; font:700 10.5px Inter,sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:4px; }
+  .rc p { margin:4px 0; }
   /* Save stays in reach above the floating tab bar while the session form scrolls (review, Dec 17) */
   #s-send { position:sticky; bottom:calc(env(safe-area-inset-bottom) + 86px); z-index:5; box-shadow:0 8px 24px rgba(0,0,0,.45); }
   .minstep { max-width:220px; }
@@ -371,6 +373,7 @@
       </div>
       <button class="goal" id="h-goal" type="button" hidden><span class="gk">Saving for</span><b id="h-goal-n"></b><span class="gc" id="h-goal-c"></span><span class="gbar"><i id="h-goal-bar"></i></span><small id="h-goal-note"></small></button>
       <button class="nextup" id="h-next" type="button" hidden></button>
+      <button class="nextup" id="h-rc" type="button" hidden></button>
       <p class="notice h-note" id="h-note"></p>
     </div>
     <div id="streak-warn"></div>
@@ -1113,6 +1116,35 @@
         .catch(function (err) { return { mode: 'live', ok: false, notice: (err && err.message) || explain(err) }; });
     });
   }
+  // Research_Center tab (src/skills/quests.js centerState): OPTION / UNLOCK / NONE rows come from the nightly research run;
+  // the app only adds APPROVE / REJECT. Header checked before every append.
+  var CENTER_COLS = ['Date', 'Type', 'Id', 'Area', 'Title', 'What', 'Gain', 'Source', 'Status'], mockCenter = [];
+  function readCenter() {
+    return getMcp().then(function (mcp) {
+      if (!mcp) return { mode: 'sample', rows: mockCenter.slice(), notice: '' };
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: 'Research_Center!A1:I3000' }, { cache: false })
+        .then(function (res) {
+          var v = valuesOf(res && res.payload) || []; if (!v.length) return { mode: 'live', rows: [], notice: '' };
+          var h = v[0].map(function (x) { return String(x).trim(); });
+          return { mode: 'live', rows: v.slice(1).map(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] === undefined ? '' : r[i]; }); return o; }), notice: '' };
+        })
+        .catch(function (err) { return { mode: 'error', rows: [], notice: err && err.code === 'tool_error' ? 'No Research_Center tab yet: the nightly research run adds it.' : explain(err) }; });
+    });
+  }
+  function appendCenter(row) {
+    var cells = CENTER_COLS.map(function (k) { var v = row[k]; return v === undefined || v === null ? '' : String(v); });
+    return getMcp().then(function (mcp) {
+      if (!mcp) { mockCenter.push(row); return { mode: 'sample', ok: true, notice: 'Sample mode: saved on this screen only, NOT in your sheet.' }; }
+      return mcp.callTool(CONFIG.server, 'get_values', { spreadsheetId: CONFIG.spreadsheetId, range: 'Research_Center!A1:I1' }, { cache: false })
+        .then(function (res) {
+          var h = ((valuesOf(res && res.payload) || [])[0] || []).map(function (x) { return String(x).trim(); });
+          if (CENTER_COLS.some(function (k, i) { return h[i] !== k; })) throw { code: 'tool_error', message: 'Research_Center header is not ' + CENTER_COLS.join(' | ') + '.' };
+          return mcp.callTool(CONFIG.server, 'append_values', { spreadsheetId: CONFIG.spreadsheetId, range: 'Research_Center!A1', values: [cells] }, { cache: false })
+            .then(function () { return { mode: 'live', ok: true, notice: 'Saved.' }; });
+        })
+        .catch(function (err) { return { mode: 'live', ok: false, notice: (err && err.message) || explain(err) }; });
+    });
+  }
   // Set_Log tab (set-by-set gym log, src/skills/sets.js). Same pattern as Game_Log: header checked before every append.
   var SET_COLS = ['Date', 'Exercise', 'Set', 'Weight', 'Unit', 'Reps', 'Effort', 'Clean', 'Minutes'];   // Clean, Minutes: ball drills (Dec 17)
   function readSets() {
@@ -1194,10 +1226,10 @@
   function require_header_snapshot() { return HEADER_SNAPSHOT.slice(); }
 
   var api = {
-    CONFIG: CONFIG, HEADER_SNAPSHOT: HEADER_SNAPSHOT, readTodayPlan: readTodayPlan, readWeek: readWeek, readWatchToday: readWatchToday, readDaily: readDaily, readDrills: readDrills, readTomorrowPlan: readTomorrowPlan, appendDailyReport: appendDailyReport, readGame: readGame, appendGame: appendGame, readSets: readSets, appendSets: appendSets, flushOutbox: flushOutbox, outboxCount: outboxCount,
+    CONFIG: CONFIG, HEADER_SNAPSHOT: HEADER_SNAPSHOT, readTodayPlan: readTodayPlan, readWeek: readWeek, readWatchToday: readWatchToday, readDaily: readDaily, readDrills: readDrills, readTomorrowPlan: readTomorrowPlan, appendDailyReport: appendDailyReport, readGame: readGame, appendGame: appendGame, readSets: readSets, appendSets: appendSets, readCenter: readCenter, appendCenter: appendCenter, CENTER_COLS: CENTER_COLS, flushOutbox: flushOutbox, outboxCount: outboxCount,
     explain: explain, valuesOf: valuesOf,
     _mockRows: function () { return mockRows.slice(); },
-    _reset: function () { mockRows = []; mockGame = []; mockSets = []; mcpPromise = null; memBox = []; }
+    _reset: function () { mockRows = []; mockGame = []; mockSets = []; mockCenter = []; mcpPromise = null; memBox = []; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SheetAdapter = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -2376,7 +2408,7 @@ window.CoachSkills = module.exports; })();
     var qs = [
       { id: 'D-LOG', label: 'Train or recover, and log it (harder = more)', coins: rows.some(isRestRow) ? 0 : (dayTrainingCoins(rows) || SESSION_COINS.moderate), done: rows.some(isTraining) && !rows.some(isRestRow) },   // the athlete: rest days earn no coins, even with the recovery that keeps the fire
       { id: 'D-CHECK', label: 'Morning check-in (sleep and soreness)', coins: COINS.checkIn, done: rows.some(isCheckIn) },
-      { id: 'D-RESEARCH', label: 'Pick a research task (6 AM quest or a 1 PM option)', coins: COINS.research, done: picked }
+      { id: 'D-RESEARCH', label: 'Pick a card in the research center', coins: COINS.research, done: picked }
     ];
     var all = qs.every(function (q) { return q.done; });
     var earned = qs.reduce(function (s, q) { return s + (q.done ? q.coins : 0); }, 0) + (all ? COINS.dailyBonus : 0);
@@ -2905,7 +2937,92 @@ function pickOptions(brain, done, ymd, skipArea) {
   });
   return out;
 }
-module.exports = { BANK, pickQuest, pickOptions };
+
+// ---------------- Research center (the athlete, Dec 17; replaces the 6 AM quest and the 1 PM pick) ----------------
+// Football Manager style: after 2 sessions are logged in a day (recovery counts), 3 research cards appear.
+// Code ranks the candidates (below); the clone (omri-review) screens them down to 3 in the nightly run and writes
+// OPTION rows to the Research_Center tab. He picks one (Game_Log PICK, 5 coins); the nightly run does studies-first
+// research, the clone checks validity, and it writes UNLOCK (a drill, with its study) or NONE (nothing solid).
+// A new drill reaches his plan only after he taps Approve (APPROVE row). Card text is fixed coach text, not AI.
+const CARDS = {
+  'Q-PAS-1': ['A test that scores how cleanly you receive the ball, with adult norms.', 'Know exactly where your first touch stands against pros, and track it.'],
+  'Q-PAS-2': ['Training that improved first touch under pressure in adult players: how much, how long.', 'A cleaner first touch with a defender on your back.'],
+  'Q-PAS-3': ['A shooting-accuracy test that works with a wall and cones, no goal.', 'Measure your finishing and see it move.'],
+  'Q-PAS-4': ['How much weak-foot practice actually works for adult players.', 'A left foot you trust in the box.'],
+  'Q-PAS-5': ['What makes crosses accurate, and the training that improved them.', 'Better deliveries from the wing.'],
+  'Q-TST-1': ['A 30 m sprint benchmark for pro wingers.', 'A real target for your top speed.'],
+  'Q-TST-2': ['Jump norms for pro forwards, measured like your wall-reach test.', 'Know how far your jump is from pro level.'],
+  'Q-TST-3': ['Squat strength (x body weight) norms for pro players.', 'A pro target for your Lower strength rating.'],
+  'Q-TST-4': ['505 and T-test norms for pro players.', 'A pro target for your agility.'],
+  'Q-TST-5': ['How much phone-timed sprints vary day to day.', 'Stop counting noise as progress.'],
+  'Q-TST-6': ['Which attacking actions predict goals and wins for wingers and strikers.', 'A fairer match rating.'],
+  'Q-MND-1': ['Training that improved off-ball runs and positioning for forwards.', 'More runs in behind that get found.'],
+  'Q-MND-2': ['Scanning studies that link scanning to attacking actions.', 'See the pass before the ball arrives.'],
+  'Q-DRB-1': ['A dribbling test with adult norms (slalom with and without ball).', 'Measure your dribbling against pros.'],
+  'Q-DRB-2': ['1v1 attacking training for wingers: dose and effect.', 'Beat your man more often.'],
+  'Q-SPD-1': ['The best training dose for 10-30 m sprint speed in trained players.', 'A faster first 10 metres.'],
+  'Q-SPD-2': ['Curved-sprint testing and training for wingers.', 'Faster bending runs around a defender.'],
+  'Q-AER-1': ['Heading and aerial-duel training within safe heading limits.', 'Win more headers in the box.'],
+  'Q-AER-2': ['A jump-and-reach or header-height test with adult norms.', 'Measure your aerial game.'],
+  'Q-AGI-1': ['Change-of-direction training doses that improved 505 or T-test.', 'Sharper cuts with and without the ball.'],
+  'Q-STR-1': ['In-season strength maintenance doses for players.', 'Keep your strength through the season.'],
+  'Q-STA-1': ['Yo-Yo IR1 norms for college players.', 'A college marker next to your 12-min run.'],
+  'Q-REC-1': ['How much extra sleep improved athletes\' performance.', 'Turn sleep into a real edge.'],
+  'Q-INJ-1': ['Ankle-sprain prevention doses for players (balance and strength).', 'Fewer days lost to ankles.']
+};
+// Area -> skill attributes it feeds (a full XP bar there opens the area's next tier, the athlete's card Dec 17).
+const AREA_ATTRS = { passing: ['passing', 'touch', 'finishing', 'left', 'right'], testing: [], mind: ['positioning', 'scanning'],
+  dribbling: ['dribbling'], speed: ['pace'], aerial: ['aerial'], agility: ['agility'], strength: ['strength_lower', 'strength_upper', 'power'],
+  stamina: ['stamina', 'engine'], recovery: [], injury: ['durability'] };
+const PRIORITY_AREAS = ['stamina'];   // the athlete's current priority (stamina/endurance), Dec 17
+const tierOf = (id) => Number(String(id).split('-').pop()) || 1;
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+
+// Next open quest per area = its tier. ctx: { brain, done, ymd, fullBars: [attr ids] }. Up to 5 ranked candidates for the
+// clone to screen: full-bar areas first, then his priority areas, then the weakest coach-brain areas. [] on Saturday.
+function candidates(ctx) {
+  const { brain = [], done = [], ymd, fullBars = [] } = ctx || {};
+  if (!ymd || new Date(ymd + 'T12:00:00Z').getUTCDay() === 6) return [];
+  const doneSet = new Set(done);
+  const next = {};
+  BANK.filter(q => !doneSet.has(q.id)).forEach(q => { if (!next[q.area] || tierOf(q.id) < tierOf(next[q.area].id)) next[q.area] = q; });
+  const score = (a) => (AREA_ATTRS[a.id] || []).some(x => fullBars.includes(x)) ? 0 : PRIORITY_AREAS.includes(a.id) ? 1 : 2;
+  return brain.filter(a => next[a.id]).sort((a, b) => score(a) - score(b) || a.level - b.level || a.priority - b.priority).slice(0, 5)
+    .map(a => card(next[a.id], a, score(a) === 0 ? 'full XP bar' : score(a) === 1 ? 'your priority' : 'weakest area'));
+}
+function card(q, area, why) {
+  const c = CARDS[q.id] || [q.ask, ''];
+  return { id: q.id, area: q.area, areaName: area ? area.name : q.area, tier: ROMAN[tierOf(q.id)] || String(tierOf(q.id)), what: c[0], gain: c[1], ask: q.ask, why: why || '' };
+}
+// Trigger: 2+ sessions logged today; a recovery session counts, a rest-day tap does not.
+function sessionsToday(dailyRows, ymd) {
+  return (dailyRows || []).filter(r => String(r.Date || '').slice(0, 10) === ymd && String(r.WorkoutCategory || '').trim() && !/^rest day$/i.test(String(r.SessionDetails || '').trim())).length;
+}
+const CENTER_HEADER = ['Date', 'Type', 'Id', 'Area', 'Title', 'What', 'Gain', 'Source', 'Status'];
+// State of the center for one day. center: Research_Center rows (objects); game: Game_Log rows (PICK).
+function centerState(center, game, dailyRows, ymd) {
+  const rows = (center || []).map(r => ({ ...r, Date: String(r.Date || '').slice(0, 10), Type: String(r.Type || '').toUpperCase() }));
+  const options = rows.filter(r => r.Date === ymd && r.Type === 'OPTION').slice(0, 3);
+  const pickedIds = new Set((game || []).filter(g => String(g.Type || '').toUpperCase() === 'PICK').map(g => String(g.Item)));
+  const pickedToday = (game || []).filter(g => String(g.Date || '').slice(0, 10) === ymd && String(g.Type || '').toUpperCase() === 'PICK').map(g => String(g.Item));
+  const decided = new Set(rows.filter(r => r.Type === 'APPROVE' || r.Type === 'REJECT').map(r => r.Id + '|' + r.Title));
+  const results = rows.filter(r => r.Type === 'UNLOCK' || r.Type === 'NONE');
+  const resolved = new Set(results.map(r => r.Id));
+  return {
+    saturday: new Date(ymd + 'T12:00:00Z').getUTCDay() === 6,
+    sessions: sessionsToday(dailyRows, ymd), open: sessionsToday(dailyRows, ymd) >= 2,
+    options, pickedToday,
+    researching: [...pickedIds].filter(id => !resolved.has(id)),
+    toApprove: results.filter(r => r.Type === 'UNLOCK' && !decided.has(r.Id + '|' + r.Title)),
+    nothing: results.filter(r => r.Type === 'NONE' && r.Date >= addDays(ymd, -3)),
+    approved: rows.filter(r => r.Type === 'APPROVE')
+  };
+}
+function addDays(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function decisionRow(unlock, approve, ymd) {
+  return { Date: ymd, Type: approve ? 'APPROVE' : 'REJECT', Id: unlock.Id, Area: unlock.Area, Title: unlock.Title, What: '', Gain: '', Source: unlock.Source, Status: '' };
+}
+module.exports = { BANK, pickQuest, pickOptions, CARDS, AREA_ATTRS, PRIORITY_AREAS, candidates, card, sessionsToday, centerState, decisionRow, CENTER_HEADER };
 
 window.CoachQuests = module.exports; })();
 window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
@@ -3495,7 +3612,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
         S.readSets().then(function (sres) {
         var sh = Rw.unlocks(rows, g.rows, today, 0).shieldDates, prof = K.profile(rows, profOpts(today, sh, Rw.filmDates(g.rows, today), live ? sres.rows : [], g.rows));
         renderSkills(prof, live);
-        skState = { rows: rows, live: live, today: today, game: g.rows, note: g.notice, rank: prof.match.rank, ovr: prof.ovr, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
+        skState = { center: [], rows: rows, live: live, today: today, game: g.rows, note: g.notice, rank: prof.match.rank, ovr: prof.ovr, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
+        S.readCenter().then(function (c) { if (skState) { skState.center = c.rows || []; skState.centerNote = c.mode === 'error' ? c.notice : ''; renderQuests(); } });
         renderQuests();
         });
       });
@@ -3524,6 +3642,55 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
       if (res.ok) { skState.game = skState.game.concat([row]); armed = null; renderQuests(); loadHome(); }
     });
   }
+  // Research center cards. OPTION / UNLOCK / NONE rows come from the nightly run (clone-screened); the app adds
+  // the pick (Game_Log PICK, 5 coins) and Approve / Not for me (Research_Center rows). Nothing here decides training.
+  function centerCard(title, lines, tag) {
+    var c = el('div', 'pick rc'); if (tag) c.appendChild(el('span', 'rctag', tag)); c.appendChild(el('b', '', title));
+    lines.forEach(function (x) { if (x) c.appendChild(el('p', '', x)); }); return c;
+  }
+  function renderCenter(r, st, dq, u) {
+    var Q = window.CoachQuests; r.textContent = ''; r.appendChild(el('div', 'k', 'Research center'));
+    if (!Q || !Q.centerState) return;
+    var cs = Q.centerState(st.center || [], st.game, st.rows, st.today);
+    cs.toApprove.forEach(function (x) {
+      var c = centerCard('Unlocked: ' + x.Title, [x.What, x.Gain ? 'Gain: ' + x.Gain : '', x.Source ? 'Study: ' + x.Source : ''], 'NEW DRILL');
+      var row = el('div', 'row');
+      [['Approve', true], ['Not for me', false]].forEach(function (p) {
+        var b = el('button', 'tag', p[0]); b.type = 'button'; b.style.minHeight = '44px';
+        b.addEventListener('click', function () { b.disabled = true; S.appendCenter(Q.decisionRow(x, p[1], st.today)).then(function (res) {
+          if (!res.ok) { $('sk-game-note').textContent = 'Not saved: ' + res.notice; b.disabled = false; return; }
+          st.center = st.center.concat([Q.decisionRow(x, p[1], st.today)]); renderQuests(); }); });
+        row.appendChild(b);
+      });
+      c.appendChild(row); r.appendChild(c);
+    });
+    cs.nothing.forEach(function (x) { r.appendChild(centerCard('Nothing unlocked: ' + (x.Area || x.Id), [x.What || 'The research found nothing solid enough on pro or D1 players, so no drill was added. Pick again.'])); });
+    cs.researching.forEach(function (id) { var q = Q.BANK.filter(function (b) { return b.id === id; })[0]; r.appendChild(centerCard('Researching tonight', [q && Q.CARDS[id] ? Q.CARDS[id][0] : id, 'Your clone checks the studies before anything unlocks.'])); });
+    if (st.centerNote) r.appendChild(el('p', 'notice', st.centerNote));
+    if (!dq || cs.saturday) { r.appendChild(el('p', 'notice', 'Shabbat: the research center is closed.')); return; }
+    if (cs.pickedToday.length) return;
+    if (!cs.open) { r.appendChild(el('p', 'notice', 'Log 2 sessions today to open 3 research cards (' + cs.sessions + '/2). Recovery counts.')); return; }
+    if (!cs.options.length) { r.appendChild(el('p', 'notice', 'No cards yet: your clone screens them in the nightly run. They show up tomorrow.')); return; }
+    cs.options.forEach(function (o) {
+      var c = centerCard(o.Title || o.Id, [o.What, o.Gain ? 'Gain: ' + o.Gain : ''], o.Status || '');
+      var b = el('button', 'tag', 'Research this (+' + Rw.COINS.research + ')'); b.type = 'button'; b.style.minHeight = '44px';
+      b.addEventListener('click', function () { var pr = Rw.pickRow(o.Id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0]; });
+      c.appendChild(b); r.appendChild(c);
+    });
+    if (u && u.rerolls) {
+      var rb = el('button', 'tag', 'Reroll (' + u.rerolls + '): pick any open topic'); rb.type = 'button'; rb.style.minHeight = '44px'; rb.style.marginTop = '8px';
+      var list = el('div'); list.hidden = true;
+      rb.addEventListener('click', function () {
+        if (!list.children.length) { var done = window.COACH_QUESTS_DONE || [], shown = cs.options.map(function (o) { return o.Id; });
+          Q.BANK.filter(function (q) { return done.indexOf(q.id) < 0 && shown.indexOf(q.id) < 0; }).forEach(function (q) {
+            var cc = centerCard(q.area, [Q.CARDS[q.id] ? Q.CARDS[q.id][0] : q.ask, Q.CARDS[q.id] ? 'Gain: ' + Q.CARDS[q.id][1] : '']);
+            var bb = el('button', 'tag', 'Use reroll: research this'); bb.type = 'button'; bb.style.minHeight = '44px';
+            bb.addEventListener('click', function () { var pr = Rw.rerollRow(u, q.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0]; });
+            cc.appendChild(bb); list.appendChild(cc); }); }
+        list.hidden = !list.hidden; });
+      r.appendChild(rb); r.appendChild(list);
+    }
+  }
   function renderQuests() {
     if (!skState || !Rw) return;
     var st = skState, w = Rw.wallet(st.rows, st.game, st.today), u = Rw.unlocks(st.rows, st.game, st.today, st.ach || 0), lk = looks(u);
@@ -3540,30 +3707,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
     else { dq.quests.forEach(function (q) { d.appendChild(qline(q.done, q.label, q.coins)); }); d.appendChild(qline(dq.bonus.done, 'All three today', dq.bonus.coins)); }
     $('mi-quests').textContent = dq ? dq.quests.filter(function (q) { return q.done; }).length + '/3 today' : '';
     if (!st.live) d.appendChild(el('p', 'src', 'Sample data: coins from the sample log, saved on this screen only.'));
-    // Research picks: 6 AM quest + 1 PM options (+ reroll = any open quest from the bank)
-    var r = $('sk-research'); r.textContent = ''; r.appendChild(el('div', 'k', 'Research: pick one (+' + Rw.COINS.research + ')'));
-    var picks = st.game.filter(function (g) { return K.normDate(g.Date) === st.today && String(g.Type).toUpperCase() === 'PICK'; });
-    var opts = []; if (planVm && planVm.quest) opts.push({ id: planVm.quest.id, title: planVm.quest.title, details: planVm.quest.details, when: '6 AM' });
-    (planVm ? planVm.research : []).forEach(function (o) { opts.push({ id: o.id, title: o.title, details: o.details, when: '1 PM' }); });
-    if (!dq) r.appendChild(el('p', 'notice', 'No research picks on Shabbat.'));
-    else if (!opts.length) r.appendChild(el('p', 'notice', 'No research options in today\'s plan yet.'));
-    function pickBox(o, reroll) {
-      var box = el('div', 'pick'); box.appendChild(el('b', '', o.when + ' · ' + o.title)); box.appendChild(el('p', '', o.details));
-      if (picks.some(function (g) { return g.Item === o.id; })) box.appendChild(el('p', '', 'Picked. Tell Claude: "run quest ' + o.id + '".'));
-      else if (dq) { var b = el('button', 'tag', reroll ? 'Use reroll: pick this' : picks.length ? 'Pick this too' : 'Pick'); b.type = 'button'; b.style.minHeight = '44px';
-        b.addEventListener('click', function () { var pr = reroll ? Rw.rerollRow(u, o.id, st.today) : Rw.pickRow(o.id, st.today); if (pr.ok) gameSave(pr.row); else $('sk-game-note').textContent = pr.errors[0]; }); box.appendChild(b); }
-      return box;
-    }
-    opts.forEach(function (o) { r.appendChild(pickBox(o, false)); });
-    if (dq && window.CoachQuests) {
-      var rb = el('button', 'tag', u.rerolls ? 'Reroll (' + u.rerolls + '): choose any open topic' : 'Reroll unlocks in ' + u.picksToNextReroll + ' more picks'); rb.type = 'button'; rb.style.minHeight = '44px'; rb.style.marginTop = '8px'; rb.disabled = !u.rerolls;
-      var list = el('div'); list.hidden = true;
-      rb.addEventListener('click', function () {
-        if (!list.children.length) { var done = window.COACH_QUESTS_DONE || [], shown = opts.map(function (o) { return o.id; });
-          window.CoachQuests.BANK.filter(function (q) { return done.indexOf(q.id) < 0 && shown.indexOf(q.id) < 0; }).forEach(function (q) { list.appendChild(pickBox({ id: q.id, title: q.area, details: q.ask, when: 'Reroll' }, true)); }); }
-        list.hidden = !list.hidden; });
-      r.appendChild(rb); r.appendChild(list);
-    }
+    // Research center (the athlete, Dec 17): replaces the 6 AM quest and the 1 PM pick. Cards open after 2 logged sessions today.
+    renderCenter($('sk-research'), st, dq, u);
     // Side quests: up to 2 a day; harder pays more; x2 when a study backs it; a short note is the proof
     var sd = $('sk-side'); sd.textContent = ''; var t = Rw.sideToday(st.game, st.today);
     sd.appendChild(el('div', 'k', 'Side quests' + (t ? ' · ' + t.left + ' of ' + Rw.SIDE_PER_DAY + ' left today' : '')));
@@ -3774,6 +3919,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
     else { var m = start - now; cd.textContent = m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; cd.appendChild(el('small', '', 'to go')); }
     n.appendChild(cd);
   }
+  $('h-rc').addEventListener('click', function () { show('quests'); });
   $('h-next').addEventListener('click', function () {
     if (!homeNext) return;
     if (homeNext.more.hidden) homeNext.head.click();
@@ -3793,6 +3939,14 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2"];
         var td = planVm && planVm.meta ? K.testDue(rows, today, planVm.meta.testWeek) : null; warnBox('test-due', td, 'Tests');
         S.readSets().then(function (sres) { renderHome(K.profile(rows, profOpts(today, sh, fd, live ? sres.rows : [], g.rows)), rows, g.rows, today, live, g.notice); });
         // Skip rule on Home too: prevention exercises skipped in the last 7 days go first today.
+        // Research center status on Home (tap = Quests). Same state as the Quests screen.
+        if (window.CoachQuests && window.CoachQuests.centerState) S.readCenter().then(function (c) {
+          var cs = window.CoachQuests.centerState(c.rows || [], g.rows, rows, today), hb = $('h-rc'), msg = '';
+          if (cs.toApprove.length) msg = 'New drill unlocked: approve it';
+          else if (!cs.saturday && !cs.pickedToday.length && cs.open && cs.options.length) msg = 'Research center: 3 cards ready';
+          else if (!cs.saturday && !cs.pickedToday.length && !cs.open) msg = 'Research center: log ' + (2 - cs.sessions) + ' more session' + (2 - cs.sessions === 1 ? '' : 's') + ' to open it';
+          hb.hidden = !msg; hb.textContent = msg;
+        });
         if (live) S.readSets().then(function (sres) { var c = CS.skipCarry(sres.rows || [], today); warnBox('skip-first', c.first.length ? 'Skipped last time, so do these first today: ' + c.first.join(', ') + '.' : '', 'Do first'); });
       });
     });
