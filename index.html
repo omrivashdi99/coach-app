@@ -901,6 +901,12 @@
 
   // Today's planned sessions -> one-tap "Did it" suggestions (category + planned minutes). Display help only:
   // the athlete still taps the effort, and can change anything before saving.
+  // Ask only for what's missing (the athlete, Dec 18): planned sessions with logged = true when today already has a row
+  // with the same WorkoutCategory. The Log screen shows those as done and asks only for the rest.
+  function plannedToLog(vm, todayCats) {
+    var have = (todayCats || []).map(function (c) { return String(c || '').trim().toLowerCase(); });
+    return plannedSessions(vm).map(function (p) { var o = {}; for (var k in p) o[k] = p[k]; o.logged = have.indexOf(String(p.category).toLowerCase()) >= 0; return o; });
+  }
   function plannedSessions(vm) {
     var out = [];
     ((vm && vm.timeline) || []).forEach(function (it) {
@@ -974,6 +980,7 @@
   var api = {
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
     lateAdvice: lateAdvice, sessionKind: sessionKind,
+    plannedToLog: plannedToLog,
     parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
@@ -3381,10 +3388,19 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   var lastVm = null;
   function showPlanned(vm) {
     lastVm = vm;
-    var list = L.plannedSessions(vm), box = $('planned'); box.textContent = '';
+    var box = $('planned'); box.textContent = '';
+    // Ask only for what's missing (the athlete, Dec 18): sessions already logged today show as done; tap one still to log.
+    S.readDaily().then(function (res) {
+      var today = L.todayNY(), cats = res.mode === 'live' ? X.toObjects(res.values).filter(function (r) { return String(r.Date).slice(0, 10) === today; }).map(function (r) { return r.WorkoutCategory; }) : [];
+      drawPlanned(L.plannedToLog(vm, cats));
+    }, function () { drawPlanned(L.plannedToLog(vm, [])); });
+  }
+  function drawPlanned(list) {
+    var box = $('planned'); box.textContent = '';
     $('planned-wrap').hidden = !list.length;
     list.forEach(function (p) {
-      var b = el('button', '', p.title + (p.minutes ? ' (' + p.minutes + ' min)' : '')); b.type = 'button';
+      var b = el('button', '', (p.logged ? '\u2713 ' : '') + p.title + (p.logged ? ' (logged)' : p.minutes ? ' (' + p.minutes + ' min)' : '')); b.type = 'button';
+      if (p.logged) { b.disabled = true; box.appendChild(b); return; }
       b.addEventListener('click', function () {
         set('category', p.category);
         if (p.minutes) set('minutes', String(p.minutes));   // planned time; change it to what you really did
@@ -3403,7 +3419,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       if (r.queued) r = { ok: true, notice: r.notice, queued: true };   // kept on the phone: it goes to the sheet by itself, so don't save it twice
       if (after) after(r.ok);
       if (r.ok) { btn.classList.remove('saved'); void btn.offsetWidth; btn.classList.add('saved'); }
-      if (r.ok) { skillsLoaded = false; setTimeout(function () { loadHome(); if (GAME_VIEWS.indexOf(current) >= 0) { skillsLoaded = true; loadSkills(); } }, 1500); }
+      if (r.ok) { skillsLoaded = false; setTimeout(function () { loadHome(); if (kind === 's' && lastVm) showPlanned(lastVm); if (GAME_VIEWS.indexOf(current) >= 0) { skillsLoaded = true; loadSkills(); } }, 1500); }
       paintOutbox();
       if (r.ok && kind === 's') { btn.disabled = false; btn.textContent = 'Saved. Log another session'; ['category', 'minutes', 'rpe', 'ballConfidence', 'headers', 'pain', 'painSigns', 'painWhere'].forEach(function (f) { set(f, ''); }); $('distanceM').value = ''; $('runKm').value = ''; setState.list = []; drillState.list = []; Array.prototype.forEach.call(document.querySelectorAll('#tests-box input, #card-box input'), function (i) { i.value = ''; }); skillsLoaded = false; }
       else if (r.ok) { btn.textContent = ''; var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); var pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', 'currentColor'); pth.setAttribute('stroke-width', '3'); pth.setAttribute('stroke-linecap', 'round'); svg.appendChild(pth); btn.appendChild(svg); btn.appendChild(document.createTextNode('Saved')); }
