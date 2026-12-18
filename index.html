@@ -281,6 +281,24 @@
   .ach.na { opacity:.5; }
   .spot { position:fixed; inset:0; z-index:30; display:grid; place-items:center; background:radial-gradient(circle,rgba(242,183,5,.32),rgba(8,14,11,.92) 60%); }
   .spot .t { text-align:center; font:700 22px "Space Grotesk",sans-serif; color:#F2B705; } .spot .t small { display:block; font:500 14px Inter,sans-serif; color:var(--ink); margin-top:6px; }
+  /* Home badges + Nike-style showcase (the athlete, Dec 18): max 3 earned, tap = badge grows from its spot into a full-screen showcase. */
+  .hbadges { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:6px 12px 12px; margin:0 0 10px; }
+  .hb-head { display:flex; justify-content:space-between; align-items:center; } .hb-head h2 { margin:0; font:700 16px "Space Grotesk",sans-serif; }
+  .hb-all { all:unset; box-sizing:border-box; cursor:pointer; min-height:44px; padding:0 4px; display:inline-flex; align-items:center; font:600 13px Inter,sans-serif; color:var(--accent); }
+  .hb-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .hb { all:unset; box-sizing:border-box; cursor:pointer; display:grid; justify-items:center; gap:4px; padding:4px 2px; border-radius:14px; text-align:center; transition:transform .15s; }
+  .hb:active { transform:scale(.95); } .hb:focus-visible, .hb-all:focus-visible, .show-x:focus-visible, .show-all:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .hb b { font:700 13px/1.2 "Space Grotesk",sans-serif; } .hb small { font-size:11.5px; color:var(--muted); }
+  .medal { display:grid; place-items:center; border-radius:50%; color:#0D1712; background:radial-gradient(circle at 35% 30%, color-mix(in srgb,var(--c) 35%,#fff), var(--c) 55%, color-mix(in srgb,var(--c) 55%,#000)); box-shadow:inset 0 0 0 3px rgba(255,255,255,.28), 0 6px 16px rgba(0,0,0,.45); }
+  .medal svg { width:44%; height:44%; }
+  .show { position:fixed; inset:0; z-index:40; display:grid; grid-template-rows:auto 1fr auto; padding:max(16px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom)); background:radial-gradient(120% 70% at 50% 32%,#22361F,#070D09 70%); overflow:auto; }
+  .show-x { width:44px; height:44px; border-radius:22px; border:0; background:rgba(255,255,255,.08); color:var(--ink); display:grid; place-items:center; cursor:pointer; }
+  .show-mid { display:grid; justify-items:center; align-content:start; gap:10px; padding-top:7vh; text-align:center; }
+  .show-badge .medal { box-shadow:inset 0 0 0 6px rgba(255,255,255,.3), inset 0 -18px 30px rgba(0,0,0,.25), 0 24px 60px rgba(0,0,0,.6); }
+  .show h2 { margin:30px 0 0; font:700 34px/1.05 "Space Grotesk",sans-serif; text-transform:uppercase; }
+  .show-how { margin:0; font-size:16px; color:#CFDDD3; max-width:320px; } .show-when { margin:0; font-size:13px; color:var(--muted); }
+  .show-foot { display:grid; gap:4px; max-width:480px; width:100%; justify-self:center; }
+  .show-all { all:unset; box-sizing:border-box; cursor:pointer; justify-self:center; min-height:44px; font:600 14px Inter,sans-serif; color:var(--accent); }
   .brain { display:grid; grid-template-columns:1fr auto; gap:6px 10px; font-size:14px; align-items:center; }
   .lvl { display:flex; gap:3px; } .lvl i { width:14px; height:8px; border-radius:2px; background:#26382E; } .lvl i.on { background:var(--accent); }
   .tests { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:8px; }
@@ -367,6 +385,7 @@
         <span class="h-side"><span class="fire off" id="h-fire"><svg viewBox="0 0 70 90" aria-hidden="true"><path class="fl" fill="#FF8A1F" d="M35 4C44 24 62 34 62 56a27 27 0 0 1-54 0C8 42 18 34 22 22c3 10 8 14 13 14C31 26 30 14 35 4z"/><path class="fi" fill="#FFD23F" d="M35 40c6 10 14 14 14 26a14 14 0 0 1-28 0c0-8 6-12 8-18 2 4 4 6 6 6-2-4-2-9 0-14z"/></svg><b id="h-streak">0</b></span><span class="h-coins" id="h-coins">0</span></span>
         <span class="h-foot"><span id="h-title"></span><span>Skills ›</span></span>
       </button>
+      <section class="hbadges" id="h-badges" hidden aria-label="Your newest achievements"><div class="hb-head"><h2>Achievements</h2><button type="button" class="hb-all" id="h-badges-all"></button></div><div class="hb-row" id="h-badges-row"></div></section>
       <div class="qstrip" id="h-quests">
         <div class="qhead"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#26382E" stroke-width="4"/><circle id="h-ring" cx="18" cy="18" r="15" fill="none" stroke="#C8F135" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/></svg><b id="h-qcount">Today's quests</b><span class="coins" id="h-qcoins"></span></div>
         <div class="qchips" id="h-qchips"></div>
@@ -2202,6 +2221,45 @@ window.CoachWeekly = module.exports; })();
     };
   }
 
+  // ---------------- Earned dates + Home badges (the athlete, Dec 18: Home shows max 3 EARNED badges, newest first) ----------------
+  // The first log date on which each unlocked achievement became true: replays the log day by day (rows and sets up to
+  // that date; side quests too when opts.sideLog [{ date, id }] is given). -> { name: 'YYYY-MM-DD' }
+  function earnedDates(rows, opts) {
+    opts = opts || {};
+    var full = profile(rows, opts).achievements.filter(function (a) { return a.unlocked; });
+    var out = {}, left = full.length;
+    if (!left) return out;
+    var days = {};
+    (rows || []).forEach(function (r) { var d = normDate(r.Date); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) days[d] = true; });
+    (opts.sets || []).forEach(function (r) { var d = normDate(r.Date); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) days[d] = true; });
+    var list = Object.keys(days).sort(), last = opts.today || list[list.length - 1];
+    list = list.filter(function (d) { return !last || d <= last; });
+    for (var i = 0; i < list.length && left > 0; i++) {
+      var d = list[i], upto = function (r) { var x = normDate(r.Date); return x && x <= d; };
+      var o = {}; Object.keys(opts).forEach(function (k) { o[k] = opts[k]; });
+      o.today = d; o.sets = (opts.sets || []).filter(upto);
+      if (opts.sideLog) {
+        var side = {}; opts.sideLog.forEach(function (x) { if (x.date <= d) { side[x.id] = (side[x.id] || 0) + 1; if (/^SQ-FILM/.test(x.id)) side.film = (side.film || 0) + 1; } });
+        o.sideCounts = side;
+      }
+      profile((rows || []).filter(upto), o).achievements.forEach(function (a) {
+        if (a.unlocked && !out[a.name] && full.some(function (f) { return f.name === a.name; })) { out[a.name] = d; left--; }
+      });
+    }
+    // Unlocked today by data with no date of its own (a streak counted to today): give it today.
+    full.forEach(function (a) { if (!out[a.name] && last) out[a.name] = last; });
+    return out;
+  }
+  // Only earned ones, newest first; on the same day the later one in the list (harder) first. Never more than max (3).
+  function homeBadges(achievements, dates, max) {
+    max = max === undefined ? 3 : max;
+    return (achievements || []).map(function (a, i) { return { a: a, i: i }; })
+      .filter(function (x) { return x.a.unlocked && dates && dates[x.a.name]; })
+      .sort(function (x, y) { return dates[y.a.name] < dates[x.a.name] ? -1 : dates[y.a.name] > dates[x.a.name] ? 1 : y.i - x.i; })
+      .slice(0, max)
+      .map(function (x) { return { name: x.a.name, group: x.a.group, how: x.a.how, date: dates[x.a.name] }; });
+  }
+
   // ---------------- Sunday report card + test-due reminder (the athlete, Dec 17) ----------------
   // Adds to the existing Sunday review (src/weekly/review.js gives the goal); no second review. All from logged rows.
   // weekEnd: the Sunday the review ends on. -> { ovr, ovrDelta, changed: [{ name, from, to }], fire, biggest: { date, category, load } | null }
@@ -2238,7 +2296,7 @@ window.CoachWeekly = module.exports; })();
     XP_FULL: XP_FULL, XP_FULL_IN_SEASON: XP_FULL_IN_SEASON, XP_DAY_CAP: XP_DAY_CAP, XP_SET: XP_SET, XP_EXERCISE: XP_EXERCISE, effortFactor: effortFactor, setPoints: setPoints, xpGains: xpGains, setTests: setTests, liftTest: liftTest, isDrillName: isDrillName, HEADERS_WEEK_CAP: HEADERS_WEEK_CAP, COACH_AREAS: COACH_AREAS, ACHIEVEMENTS: ACHIEVEMENTS,
     e1rm: e1rm, parseTests: parseTests, formatTests: formatTests, targetFor: targetFor, rateValue: rateValue, markerFor: markerFor, testRatings: testRatings,
     xp: xp, parseCard: parseCard, formatCard: formatCard, matchRating: matchRating, rankFor: rankFor, matches: matches, streak: streak, bestStreak: bestStreak, streakWarning: streakWarning, weekCard: weekCard, testDue: testDue,
-    attributeRatings: attributeRatings, ovr: ovr, coachLevel: coachLevel, coachBrain: coachBrain, profile: profile, normDate: normDate, addDays: addDays };
+    attributeRatings: attributeRatings, ovr: ovr, coachLevel: coachLevel, coachBrain: coachBrain, profile: profile, earnedDates: earnedDates, homeBadges: homeBadges, normDate: normDate, addDays: addDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachSkills = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -3913,14 +3971,77 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     p.brain.slice().sort(function (a, b) { return a.level - b.level || a.priority - b.priority; }).forEach(function (a) {
       br.appendChild(el('span', '', a.name + ' (' + a.rows + ')')); var lv = el('span', 'lvl'); for (var k = 1; k <= 5; k++) lv.appendChild(el('i', k <= a.level ? 'on' : '')); br.appendChild(lv); });
   }
-  function spotlight(list) {
-    if (!list.length) return; var a = list.shift(), s = el('div', 'spot'); s.setAttribute('role', 'alert');
-    var t = el('div', 't', 'Achievement unlocked: ' + a.name); t.appendChild(el('small', '', a.how)); s.appendChild(t); document.body.appendChild(s);
-    anim(s, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'forwards' });
-    anim(t, [{ transform: 'translateY(40px) scale(.6)', opacity: 0 }, { transform: 'translateY(0) scale(1.08)', opacity: 1, offset: .5 }, { transform: 'scale(1)', opacity: 1 }], { duration: 700, easing: EASE, fill: 'forwards' });
-    var close = function () { if (!s.parentNode) return; s.remove(); spotlight(list); };
-    s.addEventListener('click', close); setTimeout(close, 2600);
+  function spotlight(list) { if (list.length) showcase(list[list.length - 1], '', null); }   // newly earned: newest one, as the showcase
+  var GROUP_LOOK = { start: ['#9FE3E0', 'flag'], fire: ['#FF8A3D', 'fire'], physical: ['#5AB8FF', 'lift'], ball: ['#C8F135', 'ball'], mind: ['#B79CFF', 'eye'], durability: ['#3DDC84', 'shield'], effort: ['#F2B705', 'bolt'], ranked: ['#D9DEE3', 'star'] };
+  var ICON = { flag: 'M5 21V4M5 4h11l-2 4 2 4H5', fire: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z', lift: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12',
+    ball: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7l4 3-1.5 4.5h-5L8 10z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', bolt: 'M13 2L4 14h7l-1 8 9-12h-7z', star: 'M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z' };
+  function medal(a, size) {
+    var lk = GROUP_LOOK[a.group] || GROUP_LOOK.effort, m = el('span', 'medal'); m.style.setProperty('--c', lk[0]); m.style.width = m.style.height = size + 'px';
+    m.appendChild(svgIcon(ICON[lk[1]], 2)); return m;
   }
+  function svgIcon(d, w) {   // built node by node: no HTML strings in this app
+    var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path');
+    [['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', String(w)], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']].forEach(function (k) { s.setAttribute(k[0], k[1]); });
+    pa.setAttribute('d', d); s.appendChild(pa); return s;
+  }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WDAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function shortDate(d) { var x = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return x ? MON[+x[2] - 1] + ' ' + (+x[3]) : ''; }
+  function longDate(d) { var x = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return x ? WDAY[new Date(Date.UTC(+x[1], +x[2] - 1, +x[3])).getUTCDay()] + ', ' + shortDate(d) : ''; }
+  // Spring for the showcase (damping 0.72, response 0.5 s, about 4% overshoot). Falls back to a cubic curve on older browsers.
+  var SHOW_SPRING = 'linear(0,.042,.145,.277,.418,.554,.675,.778,.861,.925,.971,1.003,1.023,1.034,1.038,1.038,1.035,1.03,1.025,1.019,1.014,1.01,1.007,1.004,1.002,1)';
+  try { if (!(window.CSS && CSS.supports('animation-timing-function', SHOW_SPRING))) SHOW_SPRING = 'cubic-bezier(.3,1.25,.5,1)'; } catch (e) { SHOW_SPRING = 'cubic-bezier(.3,1.25,.5,1)'; }
+  // Nike-style showcase: the badge grows from its spot (fromEl) to the middle, then name, text and button fade in one after another.
+  function showcase(a, date, fromEl) {
+    if (document.querySelector('.show')) return;
+    var prev = document.activeElement, o = el('div', 'show'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Achievement: ' + a.name);
+    var x = el('button', 'show-x'); x.type = 'button'; x.setAttribute('aria-label', 'Close');
+    var xi = svgIcon('M6 6l12 12M18 6L6 18', 2.2); xi.setAttribute('width', '20'); xi.setAttribute('height', '20'); x.appendChild(xi);
+    var mid = el('div', 'show-mid'), wrap = el('div', 'show-badge'); wrap.appendChild(medal(a, 200)); mid.appendChild(wrap);
+    var h = el('h2', '', a.name), how = el('p', 'show-how', a.how), when = el('p', 'show-when', date ? 'Earned ' + longDate(date) : 'Just earned');
+    mid.appendChild(h); mid.appendChild(how); mid.appendChild(when);
+    var foot = el('div', 'show-foot'), done = el('button', 'big', 'Nice'), all = el('button', 'show-all', 'See all achievements'); done.type = all.type = 'button';
+    foot.appendChild(done); foot.appendChild(all); o.appendChild(x); o.appendChild(mid); o.appendChild(foot); document.body.appendChild(o);
+    var src = fromEl ? fromEl.querySelector('.medal') : null, t = wrap.getBoundingClientRect(), f = src ? src.getBoundingClientRect() : null;
+    if (src) src.style.visibility = 'hidden';
+    var start = f && t.width ? 'translate(' + Math.round(f.left + f.width / 2 - t.left - t.width / 2) + 'px,' + Math.round(f.top + f.height / 2 - t.top - t.height / 2) + 'px) scale(' + (f.width / t.width).toFixed(3) + ')' : 'scale(.5)';
+    anim(o, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'both' });
+    anim(wrap, [{ transform: start, opacity: f ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SHOW_SPRING, fill: 'both' });
+    [[h, 250], [how, 330], [when, 330], [foot, 410]].forEach(function (q) { anim(q[0], [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: q[1], easing: 'ease-out', fill: 'both' }); });
+    var closing = false;
+    function close(then) {
+      if (closing) return; closing = true;
+      var fin = function () { o.remove(); if (src) src.style.visibility = ''; if (prev && prev.focus) prev.focus(); if (then) then(); };
+      var an = anim(o, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-in', fill: 'both' }); if (an && an.finished) an.finished.then(fin, fin); else fin();
+    }
+    x.addEventListener('click', function () { close(); }); done.addEventListener('click', function () { close(); });
+    all.addEventListener('click', function () { close(function () { show('achievements'); }); });
+    o.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    done.focus();
+  }
+  // Home: only earned badges, max 3, newest first (CoachSkills.homeBadges, tested). Nothing earned = the row is hidden.
+  function renderBadges(p, rows, opts, live) {
+    var box = $('h-badges'), row = $('h-badges-row'); if (!box || !K.earnedDates) return;
+    var dates = K.earnedDates(rows, opts), list = K.homeBadges(p.achievements, dates, 3);
+    var got = p.achievements.filter(function (a) { return a.unlocked; }).length;
+    row.textContent = ''; box.hidden = !list.length; $('h-badges-all').textContent = got + ' of ' + p.achievements.length + ' \u203a';
+    $('h-badges-all').onclick = function () { show('achievements'); };
+    list.forEach(function (b) {
+      var c = el('button', 'hb'); c.type = 'button'; c.setAttribute('aria-label', b.name + ', earned ' + shortDate(b.date) + '. Open');
+      c.appendChild(medal(b, 72)); c.appendChild(el('b', '', b.name)); c.appendChild(el('small', '', shortDate(b.date)));
+      c.addEventListener('click', function () { showcase(b, b.date, c); }); row.appendChild(c);
+    });
+    // Just earned (a log unlocked it): the showcase opens by itself once, newest one only. Same "seen" list as the Skills tab.
+    if (!live) return;
+    var fresh = p.achievements.filter(function (a) { return a.unlocked && !seen('ach.' + a.name); });
+    fresh.forEach(function (a) { seen('ach.' + a.name, true); });
+    if (fresh.length) {
+      var newest = fresh.slice().sort(function (a, b) { return (dates[b.name] || '') < (dates[a.name] || '') ? -1 : 1; })[0];
+      var tile = Array.prototype.filter.call(row.children, function (n) { return n.querySelector('b').textContent === newest.name; })[0] || null;
+      setTimeout(function () { if (!$('home').hidden) showcase(newest, dates[newest.name], tile); }, 500);
+    }
+  }
+
 
 
   // ---- Home (Dec 17): game card, today's quests, next up, level-up chips, then today's schedule. ----
@@ -3957,7 +4078,11 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var fd = window.CoachRewards ? window.CoachRewards.filmDates(g.rows, today) : [];
         if (live) { var w0 = K.streakWarning(K.streak(rows, today, sh, fd), today); warnBox('streak-warn', w0); }
         var td = planVm && planVm.meta ? K.testDue(rows, today, planVm.meta.testWeek) : null; warnBox('test-due', td, 'Tests');
-        S.readSets().then(function (sres) { renderHome(K.profile(rows, profOpts(today, sh, fd, live ? sres.rows : [], g.rows)), rows, g.rows, today, live, g.notice); });
+        S.readSets().then(function (sres) {
+          var po = profOpts(today, sh, fd, live ? sres.rows : [], g.rows), hp = K.profile(rows, po);
+          po.sideLog = (g.rows || []).filter(function (r) { return String(r.Type).toUpperCase() === 'SIDE'; }).map(function (r) { return { date: K.normDate(r.Date), id: String(r.Item) }; });
+          renderHome(hp, rows, g.rows, today, live, g.notice); renderBadges(hp, rows, po, live);
+        });
         // Skip rule on Home too: prevention exercises skipped in the last 7 days go first today.
         // Research center status on Home (tap = Quests). Same state as the Quests screen.
         if (window.CoachQuests && window.CoachQuests.centerState) S.readCenter().then(function (c) {
