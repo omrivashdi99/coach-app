@@ -722,6 +722,11 @@
       if (y === null) return -1;
       return x - y || a.order - b.order;
     });
+    // No exercise twice in one day (the athlete, Dec 17-18): the engine drops prevention copies of gym exercises, but a plan
+    // written by an older engine (e.g. last night's preview) can still have them. Keep the gym copy, drop the other.
+    var gymNames = {};
+    vm.timeline.forEach(function (it) { if (it.section === 'SESSION' && /^gym\b/i.test(it.title)) it.children.forEach(function (c) { gymNames[c.title.toLowerCase()] = true; }); });
+    vm.timeline.forEach(function (it) { it.children = it.children.filter(function (c) { return !(c.section === 'PREVENTION' && gymNames[c.title.toLowerCase()]); }); });
     vm.alt = null;
     if (altRows.length && !opts.isAlt) {
       var av = parsePlan([rows[0]].concat(altRows), { today: opts.today, isAlt: true });
