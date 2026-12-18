@@ -397,6 +397,7 @@
     </div>
     <div id="streak-warn"></div>
     <div id="test-due"></div>
+    <div id="late-warn"></div>
     <div id="skip-first"></div>
     <div id="problems"></div>
     <div id="alerts"></div>
@@ -647,6 +648,46 @@
   }
 
   // "4:00 PM-4:25 PM" or "10:30 AM" -> minutes after midnight of the start, or null. Display ordering only.
+  // Running late (the athlete, Dec 18). Fixed rules, no judgment call:
+  //  - late = 30+ min past a session's planned start and nothing logged for it today;
+  //  - nothing fixed after it ("Must end by" missing) = do the full session, no cut;
+  //  - something after it = cut in this order until it fits the time left: shorten the run, drop the last gym exercises
+  //    (main lifts come first and stay), fewer ball drills. Under 10 min left = skip it.
+  // item: a SESSION from parsePlan; nowMin: minutes after midnight (NY); loggedCats: today's WorkoutCategory values.
+  var LATE_AFTER_MIN = 30, MIN_USEFUL_MIN = 10;
+  function sessionKind(title) { var t = String(title || ''); return /^gym/i.test(t) ? 'gym' : /^stamina/i.test(t) ? 'stamina' : /^ball/i.test(t) ? 'ball' : null; }
+  function loggedFor(kind, cats) {
+    var re = kind === 'gym' ? /^gym/i : kind === 'stamina' ? /interval|tempo|retest|cooper/i : /^ball/i;
+    return (cats || []).some(function (c) { return re.test(String(c || '')); });
+  }
+  function lateAdvice(item, nowMin, loggedCats) {
+    if (!item || item.section !== 'SESSION') return null;
+    var kind = sessionKind(item.title); if (!kind) return null;
+    var parts = String(item.time || '').split('-'), st = startMinutes(parts[0]), en = parts[1] ? startMinutes(parts[1]) : null;
+    if (st === null || nowMin < st + LATE_AFTER_MIN || loggedFor(kind, loggedCats)) return null;
+    var planned = en !== null ? en - st : null;
+    var m = /Must end by (\d{1,2}:\d{2}\s*[AP]M) \(([^)]*)\)/i.exec(item.details || '');
+    if (!m) return { kind: kind, cut: false, text: item.title + ': you are running late, but nothing comes after it today, so do the full session.' };
+    var stop = startMinutes(m[1]), left = stop - nowMin, why = m[2];
+    if (planned !== null && left >= planned) return { kind: kind, cut: false, left: left, text: item.title + ': running late, but you still have ' + left + ' min before ' + why + ', so do the full session.' };
+    if (left < MIN_USEFUL_MIN) return { kind: kind, cut: true, skip: true, left: Math.max(0, left), text: item.title + ': only ' + Math.max(0, left) + ' min before ' + why + '. Skip it today.' };
+    var kids = (item.children || []).filter(function (c) { return c.section === 'EXERCISE'; }), keep;
+    if (kind === 'stamina') {
+      var iv = /(\d+) x (\d+) s work \/ (\d+) s rest/.exec(item.details || '');
+      if (iv && +iv[1] > 1) { var per = (+iv[2] + +iv[3]) / 60, reps = Math.max(1, Math.min(+iv[1], Math.floor(left / per)));
+        return { kind: kind, cut: true, left: left, text: item.title + ': ' + left + ' min before ' + why + '. Do ' + reps + ' of ' + iv[1] + ' reps.' }; }
+      return { kind: kind, cut: true, left: left, text: item.title + ': ' + left + ' min before ' + why + '. Run ' + left + ' min instead of ' + planned + '.' };
+    }
+    if (kind === 'ball') {
+      var used = 0; keep = kids.filter(function (c) { var mm = /(\d+)\s*min/.exec(c.details || ''); var d = mm ? +mm[1] : 0; if (used + d > left) return false; used += d; return true; });
+    } else {
+      var n = planned ? Math.max(1, Math.floor(kids.length * left / planned)) : kids.length; keep = kids.slice(0, n);
+    }
+    var dropped = kids.filter(function (c) { return keep.indexOf(c) < 0; }).map(function (c) { return c.title; });
+    return { kind: kind, cut: dropped.length > 0, left: left, keep: keep.map(function (c) { return c.title; }), drop: dropped,
+      text: item.title + ': ' + left + ' min before ' + why + '. ' + (dropped.length ? 'Do: ' + keep.map(function (c) { return c.title; }).join(', ') + '. Skip: ' + dropped.join(', ') + '.' : 'Do the full session.') };
+  }
+
   function startMinutes(time) {
     var m = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(str(time));
     if (!m) return null;
@@ -932,6 +973,7 @@
 
   var api = {
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
+    lateAdvice: lateAdvice, sessionKind: sessionKind,
     parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
@@ -4090,6 +4132,13 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var fd = window.CoachRewards ? window.CoachRewards.filmDates(g.rows, today) : [];
         if (live) { var w0 = K.streakWarning(K.streak(rows, today, sh, fd), today); warnBox('streak-warn', w0); }
         var td = planVm && planVm.meta ? K.testDue(rows, today, planVm.meta.testWeek) : null; warnBox('test-due', td, 'Tests');
+        // Running late (the athlete, Dec 18): rules live in logic.js lateAdvice (tested); this only shows the first late session.
+        var late = null;
+        if (live && planVm && planVm.meta && planVm.meta.date === today && !planVm.stale) {
+          var cats = rows.filter(function (r) { return String(r.Date).slice(0, 10) === today; }).map(function (r) { return r.WorkoutCategory; });
+          planVm.timeline.some(function (it) { late = L.lateAdvice(it, nowMinsNY(), cats); return !!late; });
+        }
+        warnBox('late-warn', late && late.text, 'Running late');
         S.readSets().then(function (sres) {
           var po = profOpts(today, sh, fd, live ? sres.rows : [], g.rows), hp = K.profile(rows, po);
           po.sideLog = (g.rows || []).filter(function (r) { return String(r.Type).toUpperCase() === 'SIDE'; }).map(function (r) { return { date: K.normDate(r.Date), id: String(r.Item) }; });
