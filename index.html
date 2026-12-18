@@ -2897,6 +2897,8 @@ const BANK = [
   { id: 'Q-AGI-1', area: 'agility', ask: 'Find change-of-direction training doses that improved 505 or T-test in adult players.' },
   { id: 'Q-STR-1', area: 'strength', ask: 'Find in-season strength maintenance doses for adult players (sessions per week, sets).' },
   { id: 'Q-STA-1', area: 'stamina', ask: 'Find Yo-Yo IR1 norms for professional players (D1 only if no pro data) to add a pro marker next to the Cooper test.' },
+  { id: 'Q-STA-2', area: 'stamina', ask: 'Find how pro players kept improving aerobic fitness after the first 8 weeks of interval training (progression, dose, in-season upkeep).' },
+  { id: 'Q-STA-3', area: 'stamina', ask: 'Find small-sided game formats that raised aerobic fitness in pro or D1 players as much as running intervals (size, players, work/rest).' },
   { id: 'Q-REC-1', area: 'recovery', ask: 'Find sleep-extension studies in athletes: how much extra sleep improved performance.' },
   { id: 'Q-INJ-1', area: 'injury', ask: 'Find ankle-sprain prevention doses for adult players (balance and strength).' }
 ];
@@ -2967,6 +2969,8 @@ const CARDS = {
   'Q-AGI-1': ['Change-of-direction training doses that improved 505 or T-test.', 'Sharper cuts with and without the ball.'],
   'Q-STR-1': ['In-season strength maintenance doses for players.', 'Keep your strength through the season.'],
   'Q-STA-1': ['Yo-Yo IR1 norms for pro players (D1 only if no pro data).', 'A pro marker next to your 12-min run.'],
+  'Q-STA-2': ['How pros keep improving their engine after the first 8 weeks of intervals.', 'Stamina that keeps climbing instead of stalling.'],
+  'Q-STA-3': ['Small-sided games that build fitness as well as running intervals do.', 'Fitness work with the ball, closer to a real game.'],
   'Q-REC-1': ['How much extra sleep improved athletes\' performance.', 'Turn sleep into a real edge.'],
   'Q-INJ-1': ['Ankle-sprain prevention doses for players (balance and strength).', 'Fewer days lost to ankles.']
 };
@@ -2975,24 +2979,40 @@ const AREA_ATTRS = { passing: ['passing', 'touch', 'finishing', 'left', 'right']
   dribbling: ['dribbling'], speed: ['pace'], aerial: ['aerial'], agility: ['agility'], strength: ['strength_lower', 'strength_upper', 'power'],
   stamina: ['stamina', 'engine'], recovery: [], injury: ['durability'] };
 const PRIORITY_AREAS = ['stamina'];   // the athlete's current priority (stamina/endurance), Dec 17
+// Test / norm quests and the ratings they would give a pro target (the athlete, Dec 17 card: at most 1 of the 3 cards is a
+// test or norm, and only for a rating with no pro target yet). Every other quest is training research.
+const TEST_QUESTS = { 'Q-PAS-1': ['touch'], 'Q-PAS-3': ['finishing'], 'Q-TST-1': ['pace'], 'Q-TST-2': ['power'], 'Q-TST-3': ['strength_lower'],
+  'Q-TST-4': ['agility'], 'Q-TST-5': ['pace'], 'Q-TST-6': [], 'Q-DRB-1': ['dribbling'], 'Q-AER-2': ['aerial'], 'Q-STA-1': ['stamina'], 'Q-MND-2': ['scanning'] };
+const isTest = (id) => Object.prototype.hasOwnProperty.call(TEST_QUESTS, id);
+// proTargets: attribute ids that already have a pro target (game.js TESTS with `top`). A test quest is needed only if
+// one of its ratings has none.
+const testNeeded = (id, proTargets) => isTest(id) && TEST_QUESTS[id].some(a => !(proTargets || []).includes(a));
 const tierOf = (id) => Number(String(id).split('-').pop()) || 1;
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 
 // Next open quest per area = its tier. ctx: { brain, done, ymd, fullBars: [attr ids] }. Up to 5 ranked candidates for the
 // clone to screen: full-bar areas first, then his priority areas, then the weakest coach-brain areas. [] on Saturday.
 function candidates(ctx) {
-  const { brain = [], done = [], ymd, fullBars = [] } = ctx || {};
+  const { brain = [], done = [], ymd, fullBars = [], proTargets = [] } = ctx || {};
   if (!ymd || new Date(ymd + 'T12:00:00Z').getUTCDay() === 6) return [];
   const doneSet = new Set(done);
+  const usable = (q) => !doneSet.has(q.id) && (!isTest(q.id) || testNeeded(q.id, proTargets));
   const next = {};
-  BANK.filter(q => !doneSet.has(q.id)).forEach(q => { if (!next[q.area] || tierOf(q.id) < tierOf(next[q.area].id)) next[q.area] = q; });
+  BANK.filter(usable).forEach(q => { if (!next[q.area] || tierOf(q.id) < tierOf(next[q.area].id)) next[q.area] = q; });
   const score = (a) => (AREA_ATTRS[a.id] || []).some(x => fullBars.includes(x)) ? 0 : PRIORITY_AREAS.includes(a.id) ? 1 : 2;
-  return brain.filter(a => next[a.id]).sort((a, b) => score(a) - score(b) || a.level - b.level || a.priority - b.priority).slice(0, 5)
-    .map(a => card(next[a.id], a, score(a) === 0 ? 'full XP bar' : score(a) === 1 ? 'your priority' : 'weakest area'));
+  const ranked = brain.filter(a => next[a.id]).sort((a, b) => score(a) - score(b) || a.level - b.level || a.priority - b.priority);
+  const out = []; let tests = 0;
+  for (const a of ranked) {
+    const q = next[a.id]; if (isTest(q.id) && tests >= 1) continue;
+    if (isTest(q.id)) tests++;
+    out.push(card(q, a, score(a) === 0 ? 'full XP bar' : score(a) === 1 ? 'your priority' : 'weakest area'));
+    if (out.length === 5) break;
+  }
+  return out;
 }
 function card(q, area, why) {
   const c = CARDS[q.id] || [q.ask, ''];
-  return { id: q.id, area: q.area, areaName: area ? area.name : q.area, tier: ROMAN[tierOf(q.id)] || String(tierOf(q.id)), what: c[0], gain: c[1], ask: q.ask, why: why || '' };
+  return { id: q.id, kind: isTest(q.id) ? 'test' : 'training', area: q.area, areaName: area ? area.name : q.area, tier: ROMAN[tierOf(q.id)] || String(tierOf(q.id)), what: c[0], gain: c[1], ask: q.ask, why: why || '' };
 }
 // Trigger: 2+ sessions logged today; a recovery session counts, a rest-day tap does not.
 function sessionsToday(dailyRows, ymd) {
@@ -3022,7 +3042,7 @@ function addDays(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(
 function decisionRow(unlock, approve, ymd) {
   return { Date: ymd, Type: approve ? 'APPROVE' : 'REJECT', Id: unlock.Id, Area: unlock.Area, Title: unlock.Title, What: '', Gain: '', Source: unlock.Source, Status: '' };
 }
-module.exports = { BANK, pickQuest, pickOptions, CARDS, AREA_ATTRS, PRIORITY_AREAS, candidates, card, sessionsToday, centerState, decisionRow, CENTER_HEADER };
+module.exports = { BANK, pickQuest, pickOptions, TEST_QUESTS, isTest, testNeeded, CARDS, AREA_ATTRS, PRIORITY_AREAS, candidates, card, sessionsToday, centerState, decisionRow, CENTER_HEADER };
 
 window.CoachQuests = module.exports; })();
 window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q-PAS-5","Q-STR-1"];
