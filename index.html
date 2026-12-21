@@ -403,6 +403,22 @@
   .attr .ab2 { grid-column:1 / -1; font-size:12px; color:var(--muted); line-height:1.3; margin:-6px 0 2px; }
   .fullb { display:inline-block; margin-top:3px; font:700 10.5px Inter,system-ui; color:#14231B; background:#7FB2FF; border-radius:6px; padding:1px 6px; }
   .exl .addset { margin-top:8px; background:none; border:1px dashed var(--line); color:var(--muted); border-radius:12px; padding:8px; width:100%; font:600 14px Inter,system-ui; }
+  /* Compact Home (the athlete, Dec 20): player card, achievements and quests stay; every other box is a small chip that opens on tap. */
+  .hchips { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 4px; }
+  .hchips:empty { display:none; }
+  .hchip { all:unset; box-sizing:border-box; cursor:pointer; display:grid; gap:2px; padding:8px 12px; min-height:52px; border-radius:14px; border:1px solid var(--line); background:#14231B; line-height:1.25; transition:transform .15s; }
+  .hchip small { font-size:12px; color:var(--muted, #A3B3A8); } .hchip b { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hchip.warn { border-color:color-mix(in srgb,var(--yellow) 45%,var(--line)); background:color-mix(in srgb,var(--yellow) 7%,#14231B); }
+  .hchip.warn small { color:#E3CF8F; } .hchip.gold b { color:#F2B705; } .hchip.open { outline:2px solid var(--accent); }
+  .hchip:active { transform:scale(.97); } .hchip:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .hfold[data-closed] { display:none; }
+  #h-next, #h-focus, #h-focus-h { display:none !important; }
+  /* Compact Skills (the athlete, Dec 20): one line per skill, details on tap. */
+  #sk-attrs .attr { grid-template-columns:150px 1fr 30px; min-height:34px; padding:2px 6px; }
+  #sk-attrs .attr .nm { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #sk-attrs .attr .nm small { display:none; }
+  #sk-attrs .grp { margin:8px 4px 0; font-size:11px; }
+  #sk-hero { padding:8px 14px; gap:14px; margin:2px 0 4px; border-radius:16px; } #sk-hero .ovr { display:flex; align-items:baseline; gap:6px; } #sk-hero .ovr .n { font-size:30px; } #sk-hero .rank svg { display:none; }
+  #sk-attrs .attr { min-height:28px; } #sk-attrs .bar2 { gap:3px; } #sk-note { font-size:12.5px; margin:2px 4px; }
 </style>
 </head>
 <body>
@@ -427,17 +443,18 @@
         <div class="qhead"><svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#26382E" stroke-width="4"/><circle id="h-ring" cx="18" cy="18" r="15" fill="none" stroke="#C8F135" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="94.2" transform="rotate(-90 18 18)"/></svg><b id="h-qcount">Today's quests</b><span class="coins" id="h-qcoins"></span></div>
         <div class="qchips" id="h-qchips"></div>
       </div>
-      <button class="goal" id="h-goal" type="button" hidden><span class="gk">Saving for</span><b id="h-goal-n"></b><span class="gc" id="h-goal-c"></span><span class="gbar"><i id="h-goal-bar"></i></span><small id="h-goal-note"></small></button>
+      <div class="hchips" id="h-chips" aria-label="Tap a box to open it"></div>
+      <button class="goal hfold" id="h-goal" type="button" hidden data-closed><span class="gk">Saving for</span><b id="h-goal-n"></b><span class="gc" id="h-goal-c"></span><span class="gbar"><i id="h-goal-bar"></i></span><small id="h-goal-note"></small></button>
       <button class="nextup" id="h-next" type="button" hidden></button>
-      <button class="nextup" id="h-rc" type="button" hidden></button>
+      <button class="nextup hfold" id="h-rc" type="button" hidden data-closed></button>
       <p class="notice h-note" id="h-note"></p>
     </div>
-    <div id="streak-warn"></div>
-    <div id="test-due"></div>
-    <div id="late-warn"></div>
-    <div id="skip-first"></div>
+    <div id="streak-warn" class="hfold" data-closed></div>
+    <div id="test-due" class="hfold" data-closed></div>
+    <div id="late-warn" class="hfold" data-closed></div>
+    <div id="skip-first" class="hfold" data-closed></div>
     <div id="problems"></div>
-    <div id="alerts"></div>
+    <div id="alerts" class="hfold" data-closed></div>
     <div class="sect" id="tl-head" hidden><h2>Today</h2><span class="count" id="tl-count"></span></div>
     <div id="timeline" class="tl"></div>
     <p class="notice" id="tap-hint" hidden style="font-size:12.5px;margin:6px 4px">Tap a row for details and the source.</p>
@@ -455,7 +472,7 @@
   <section id="view-more" hidden>
     <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Progress</h1></div>
     <div class="tiles" id="pg-tiles"><div class="tile wide"><b>-</b><span>Loading your log...</span></div></div>
-    <details class="fold" id="wk-fold" open><summary id="wk-head">Sunday review</summary><div id="weekly"></div></details>
+    <details class="fold" id="wk-fold"><summary id="wk-head">Sunday review</summary><div id="weekly"></div></details>
     <details class="fold" id="lift-fold"><summary>Gym lifts <span class="count" id="lift-count" style="margin-left:8px"></span></summary><div id="lifts"></div></details>
     <details class="fold"><summary>Ball work drills <span class="count" id="drill-count" style="margin-left:8px"></span></summary>
       <p class="notice" id="drill-note">Only the drills in your Ball_Mastery_Library tab, exactly as written.</p>
@@ -479,8 +496,7 @@
     <p class="notice" id="sk-note">Loading your log...</p>
     <p class="notice" id="sk-title" hidden></p>
     <div id="sk-attrs"></div>
-    <div class="sect"><h2>Coach brain</h2><span class="count">research levels</span></div>
-    <div class="card"><div class="brain" id="sk-brain"></div><p class="notice" style="font-size:12.5px">Each cited study row in the research library is a point. The daily quest goes to the lowest area.</p></div>
+    <details class="fold"><summary>Coach brain <span class="count" style="margin-left:8px">research levels</span></summary><div class="brain" id="sk-brain"></div><p class="notice" style="font-size:12.5px">Each cited study row in the research library is a point. The daily quest goes to the lowest area.</p></details>
   </section>
 
   <section id="view-achievements" hidden>
@@ -3761,9 +3777,9 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var pr = X.progress(rows, today);   // the fire lives on Home only (the athlete, Dec 17)
         tb.textContent = '';
         var last = pr.tests.length ? pr.tests[pr.tests.length - 1] : null;
-        tile(tb, last ? last.metres + ' m' : '-', last ? '12-min run, ' + last.date.slice(5) + (pr.firstToLast !== null && pr.tests.length > 1 ? ' (' + (pr.firstToLast >= 0 ? '+' : '') + pr.firstToLast + ' m since first)' : '') : '12-min run: no test yet', true);
+        tile(tb, last ? last.metres + ' m' : '-', last ? '12-min run, ' + last.date.slice(5) + (pr.firstToLast !== null && pr.tests.length > 1 ? ' (' + (pr.firstToLast >= 0 ? '+' : '') + pr.firstToLast + ' m since first)' : '') : '12-min run: no test yet');
         // Sleep lives on the week card only (review, Dec 17: it was shown twice).
-        tile(tb, String(pr.sessions7), 'sessions, last 7 days', true);
+        tile(tb, String(pr.sessions7), 'sessions, last 7 days');   // compact (the athlete, Dec 20): two tiles side by side, the rest folds
         if (!live) tb.appendChild(el('p', 'notice', 'SAMPLE DATA (not yours): ' + (res.notice || 'open this page in Claude to see your sheet.')));
       });
       // Sunday review: the week ending last Sunday (today if Sunday). Numbers from src/weekly/review.js (tested).
@@ -3772,7 +3788,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       var d = new Date(today + 'T12:00:00Z'), back = d.getUTCDay(), sun = X.addDays(today, -back);
       try {
         var rv = W.weeklyReview({ dailyRows: rows, weekEndingYmd: sun });
-        $('wk-head').textContent = 'Week ending Sunday ' + sun.slice(5);
+        $('wk-head').textContent = 'Week ending Sunday ' + sun.slice(5) + (rv.next_week_focus ? ' \u00b7 goal: ' + rv.next_week_focus : '');
         var wt = el('div', 'tiles'); wbox.appendChild(wt);
         tile(wt, String(rv.next_week_focus || '-'), 'this week\'s goal', true);
         var Rw4 = window.CoachRewards, wc = K.weekCard(rows, sun, { shieldDates: Rw4 ? Rw4.unlocks(rows, [], sun, 0).shieldDates : [] });
@@ -4095,8 +4111,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var xpw = el('div', 'xp'), xpi = el('i'); xpi.style.transform = 'scaleX(' + Math.min(1, a.xp / p.xpFull) + ')'; xpw.appendChild(xpi);
         bar.appendChild(trk); bar.appendChild(xpw); b.appendChild(bar);
         var v = el('div', 'v' + (a.rating === null ? ' none' : ''), a.rating === null ? '-' : '0'); b.appendChild(v);
-        if (a.about) b.appendChild(el('span', 'ab2', a.about));   // one sentence: what it gives you (the athlete, Dec 17)
-        box.appendChild(b);
+        box.appendChild(b);   // compact (the athlete, Dec 20): one line per skill; what it means and its tests open on tap
         if (a.rating !== null) {
           var was = live ? seen('a.' + a.id) : undefined, from = typeof was === 'number' ? was : 0;
           anim(fill, [{ transform: 'scaleX(' + from / 100 + ')' }, { transform: 'scaleX(' + a.rating / 100 + ')' }], { duration: 900, delay: i * 45, easing: SPRING, fill: 'forwards' });
@@ -4104,6 +4119,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
           if (live) seen('a.' + a.id, a.rating); i++;
         }
         var det = el('div', 'detail'); det.hidden = true; box.appendChild(det);
+        if (a.about) det.appendChild(el('div', '', a.about));   // one sentence: what it gives you (the athlete, Dec 17)
+        det.appendChild(el('div', 'src', a.rating === null ? 'Not tested yet.' : a.provisional ? 'Provisional target.' : a.tests.length + ' test' + (a.tests.length === 1 ? '' : 's') + ' so far.'));
         det.appendChild(el('div', '', 'XP since last test: ' + Math.min(a.xp, p.xpFull) + ' / ' + p.xpFull + (a.full ? '. Bar full: you can retest this any day (it doesn\'t have to be a test week). It will also open this skill\'s next research tier once the research center is built (next update). The bar restarts after the test.' : '. XP shows your work; the rating moves only with a test.')));
         if (a.id === 'strength_lower' || a.id === 'strength_upper') det.appendChild(el('div', 'src', bodyKg() ? 'Also updates from your heavy sets (1-2 left or Max), best of the last 28 days, at ' + bodyKg() + ' kg body weight.' : 'Add your body weight in Profile so heavy sets can update this rating.'));
         a.tests.forEach(function (tid) {
@@ -4231,6 +4248,39 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   });
   setInterval(renderNext, 60000);
   $('h-card').addEventListener('click', function () { show('skills'); });
+
+  // ---- Compact Home chips (the athlete, Dec 20): each folded box (savings, warnings, heads-ups) shows as a small chip; tap opens it. ----
+  // The boxes are still drawn by their own code; this only folds them and mirrors a short label. Problems (plan errors) stay open.
+  var CHIP_SRC = ['h-goal', 'h-rc', 'streak-warn', 'test-due', 'late-warn', 'skip-first', 'alerts'];
+  function shortLine(t) { t = String(t || '').replace(/\s+/g, ' ').trim(); var m = /^(.{1,40}?)(?:[.;:(]|\s-\s|$)/.exec(t); t = m ? m[1] : t; return t.length > 34 ? t.slice(0, 32).replace(/\s+\S*$/, '') + '...' : t; }
+  function chipOf(label, line, cls, onTap, target) {
+    var c = el('button', 'hchip' + (cls ? ' ' + cls : '')); c.type = 'button';
+    c.appendChild(el('small', '', label)); c.appendChild(el('b', '', line)); c.setAttribute('aria-expanded', target && !target.hasAttribute('data-closed') ? 'true' : 'false');
+    if (target && !target.hasAttribute('data-closed')) c.classList.add('open');
+    c.addEventListener('click', onTap); return c;
+  }
+  function toggleFold(node) { if (node.hasAttribute('data-closed')) node.removeAttribute('data-closed'); else node.setAttribute('data-closed', ''); paintChips(); }
+  var chipBusy = false;
+  function paintChips() {
+    var box = $('h-chips'); if (!box || chipBusy) return; chipBusy = true; box.textContent = '';
+    var g = $('h-goal');
+    if (g && !g.hidden) box.appendChild(chipOf($('h-goal-c').textContent ? 'Saving for ' + $('h-goal-n').textContent.replace(/\s*\(.*\)\s*$/, '') : 'Saving for', $('h-goal-c').textContent || 'Pick a prize', 'gold', function () { g.click(); }));
+    var rc = $('h-rc');
+    if (rc && !rc.hidden && rc.textContent) box.appendChild(chipOf('Research center', shortLine(rc.textContent.replace(/^Research center:\s*/, '')), '', function () { rc.click(); }));
+    ['streak-warn', 'test-due', 'late-warn', 'skip-first'].forEach(function (id) {
+      var w = $(id), card = w && w.firstChild; if (!card) return;
+      var b = card.querySelector('b'), sp = card.querySelector('span');
+      var label = b ? b.textContent.replace(/:\s*$/, '') : 'Heads up';
+      box.appendChild(chipOf(label === 'Tests' ? 'Test week' : label, label === 'Tests' ? 'Log your skill tests' : shortLine(sp ? sp.textContent : ''), 'warn', function () { toggleFold(w); }, w));
+    });
+    var al = $('alerts');
+    if (al && al.children.length) Array.prototype.forEach.call(al.children, function (card) {
+      var b = card.querySelector('b'), sp = card.querySelector('span');
+      box.appendChild(chipOf(b ? b.textContent.replace(/:\s*$/, '') : 'Heads up', shortLine(sp ? sp.textContent : card.textContent), 'warn', function () { toggleFold(al); }, al));
+    });
+    chipBusy = false;
+  }
+  if (window.MutationObserver) CHIP_SRC.forEach(function (id) { var n = $(id); if (n) new MutationObserver(function () { if (!chipBusy) setTimeout(paintChips, 0); }).observe(n, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); });
 
   function loadHome() {
     S.readDaily().then(function (res) {
