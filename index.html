@@ -308,6 +308,43 @@
   @keyframes slr { from { opacity:.2; transform:translateX(36px); } to { opacity:1; transform:none; } }
   @keyframes sll { from { opacity:.2; transform:translateX(-36px); } to { opacity:1; transform:none; } }
   @media (prefers-reduced-motion: reduce) { .slide-r, .slide-l, .glow, .fire.on .fl, .fire.on .fi, .pcard::after, .nextup .ndot, .item.flash > button { animation:none; } }
+  /* Research card picker (the athlete, Dec 21): pops up after the 2nd logged session, cards deal in face down and flip.
+     Tap = enlarge (others step back), tap again or "Choose" = pick. Later = a (1) badge on Home. */
+  .rcbub { display:inline-grid; place-items:center; min-width:24px; height:24px; padding:0 6px; border-radius:12px; background:var(--red); color:#fff; font:800 13px "Space Grotesk",sans-serif; animation:beat 1.6s ease-out infinite; }
+  .rcb { all:unset; cursor:pointer; position:relative; display:grid; place-items:center; width:44px; height:44px; margin-left:auto; margin-right:6px; border-radius:14px; background:#1A2A21; border:1px solid color-mix(in srgb,#F2B705 50%,var(--line)); }
+  .rcb svg { width:26px; height:26px; } .rcb .rcbub { position:absolute; top:-7px; right:-7px; min-width:20px; height:20px; font-size:12px; padding:0 5px; }
+  .rcb:focus-visible { outline:3px solid var(--accent); outline-offset:2px; } .rcb:active { transform:scale(.94); }
+  .rcx { --W:100vw; --H:100vh; position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)); background:radial-gradient(110% 80% at 50% 45%,#1F3A26,#050A07 72%); overflow:hidden; }
+  .rcx-h { display:flex; align-items:center; gap:10px; } .rcx-h div { flex:1; }
+  .rcx-h small { display:block; font:700 11px Inter,sans-serif; letter-spacing:.14em; color:#F2B705; text-transform:uppercase; } .rcx-h b { font:700 20px "Space Grotesk",sans-serif; }
+  .rcx-h button { all:unset; cursor:pointer; padding:10px 14px; min-height:24px; border-radius:999px; border:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .rcx-row { flex:1; display:flex; justify-content:center; align-items:center; gap:12px; perspective:1100px; min-height:0; }
+  .rcc { all:unset; box-sizing:border-box; cursor:pointer; position:relative; flex:none; height:min(calc(var(--H) * .46), calc((var(--W) - 60px) / 3 * 1.48)); aspect-ratio:5 / 7.4; transition:transform .38s cubic-bezier(.34,1.56,.64,1), filter .3s, opacity .3s; }
+  .rcc:focus-visible { outline:3px solid #F2B705; outline-offset:4px; border-radius:16px; }
+  .rcc .in { position:absolute; inset:0; transform-style:preserve-3d; transform:rotateY(180deg); }
+  .rcc .fc { position:absolute; inset:0; border-radius:14px; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; box-shadow:0 14px 34px rgba(0,0,0,.55); }
+  .rcc .bk { transform:rotateY(180deg); display:grid; place-items:center; border:2px solid #F2B705;
+    background:repeating-linear-gradient(45deg,#1A2E22 0 10px,#15261C 10px 20px); }
+  .rcc .bk span { width:44%; aspect-ratio:1; border-radius:50%; border:2px solid #F2B705; display:grid; place-items:center; font:800 clamp(18px,6vw,34px) "Space Grotesk",sans-serif; color:#F2B705; }
+  .rcc .ft { display:flex; flex-direction:column; padding:9px 9px 10px; border:2px solid #F2B705; background:linear-gradient(165deg,#2C4A33,#14241A 62%); }
+  .rcc.test .ft { border-color:#B9C4CC; background:linear-gradient(165deg,#3A4650,#161D22 62%); }
+  .rcc .ar { font:800 clamp(9px,2.6vw,12px) Inter,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#F2B705; } .rcc.test .ar { color:#DCE4EA; }
+  .rcc .tt { margin-top:auto; font:700 clamp(12px,3.6vw,17px)/1.18 "Space Grotesk",sans-serif; color:var(--ink); display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
+  .rcc .cn { margin-top:8px; align-self:flex-start; padding:2px 8px; border-radius:999px; background:#F2B705; color:#0D1712; font:800 clamp(10px,2.8vw,13px) "Space Grotesk",sans-serif; }
+  .rcc .ft::after { content:""; position:absolute; inset:-40%; background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%); transform:translateX(-70%); }
+  .rcc.shine .ft::after { animation:rcshine .9s ease-out both; }
+  @keyframes rcshine { to { transform:translateX(70%); } }
+  .rcx.has-sel .rcc:not(.sel) { transform:scale(.86); filter:brightness(.42) saturate(.6); }
+  .rcx.has-sel .rcc.sel { transform:scale(1.16) translateY(-6px); z-index:2; } .rcc.sel .fc { box-shadow:0 0 0 3px #F2B705, 0 0 34px rgba(242,183,5,.55), 0 18px 40px rgba(0,0,0,.6); }
+  .rcx-d { text-align:center; } .rcx-d p { margin:3px auto; max-width:520px; font-size:14px; } .rcx-d .notice { font-size:12.5px; } .rcx-d .g { color:var(--accent); font-weight:600; }
+  .rcx-d .row { justify-content:center; margin-top:6px; } .rcx-d button { min-height:46px; padding:0 18px; border-radius:999px; font:700 15px Inter,sans-serif; cursor:pointer; }
+  .rcx-d .yes { background:#F2B705; color:#0D1712; border:0; } .rcx-d .no { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  /* Full screen sideways (the athlete): a phone held upright gets the picker turned to landscape; turn the phone to read it. */
+  @media (orientation: portrait) { .rcx { --W:100vh; --H:100vw; inset:auto; top:0; left:0; width:100vh; height:100vw; transform-origin:top left; transform:rotate(90deg) translateY(-100%);
+    padding:12px max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom)); } }
+  @supports (height:100dvh) { @media (orientation: landscape) { .rcx { --H:100dvh; } } @media (orientation: portrait) { .rcx { --W:100dvh; width:100dvh; } } }
+  .rcx-d { min-height:92px; }
+  @media (prefers-reduced-motion: reduce) { .rcbub, .rcc.shine .ft::after { animation:none; } .rcc { transition:none; } }
   [hidden] { display:none !important; }
   /* Match-day beast mode (the athlete, Dec 17): purple, not red (red = readiness warning). Only on the match day itself. */
   body.beast { --accent:#B56CFF; --accent-ink:#12051F; --blue:#B56CFF; }
@@ -372,7 +409,7 @@
 <main>
   <section id="view-today">
     <div class="hero" id="top">
-      <div class="top"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><span id="zone" class="badge UNKNOWN">-</span></div>
+      <div class="top"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><button class="rcb" id="h-rcb" type="button" hidden aria-label="Research cards: 1 decision waiting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="#F2B705" stroke-width="2" transform="rotate(-10 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#1A2A21" stroke="#F2B705" stroke-width="2"/></svg><span class="rcbub">1</span></button><span id="zone" class="badge UNKNOWN">-</span></div>
       <div class="row"><span id="week" class="tag" hidden></span><span id="md" class="tag" hidden></span></div>
       <p id="zone-why" class="zwhy" hidden></p>
       <p id="notice" class="notice"></p>
@@ -576,6 +613,11 @@
     <p class="notice" id="log-date" style="font-size:12px"></p>
   </section>
 </main>
+<div class="rcx" id="rcx" hidden role="dialog" aria-modal="true" aria-labelledby="rcx-t">
+  <div class="rcx-h"><div><small>Research center</small><b id="rcx-t">Pick 1 card</b></div><button type="button" id="rcx-later">Later</button></div>
+  <div class="rcx-row" id="rcx-row"></div>
+  <div class="rcx-d" id="rcx-d" aria-live="polite"></div>
+</div>
 <div id="sk-game-note" class="toast" role="status" aria-live="polite"></div>
 <div id="drawer" hidden>
   <div class="scrim" data-close></div>
@@ -3193,11 +3235,17 @@ function centerState(center, game, dailyRows, ymd) {
     approved: rows.filter(r => r.Type === 'APPROVE')
   };
 }
+// Research card pop-up (the athlete, Dec 21): cards wait for a decision when the center is open, has options and nothing
+// was picked today. The pop-up opens by itself once a day; after that Home shows a (1) badge until he picks.
+function centerPrompt(cs, ymd, poppedOn) {
+  const waiting = !!cs && !cs.saturday && cs.open && cs.options.length > 0 && cs.pickedToday.length === 0;
+  return { badge: waiting ? 1 : 0, autoOpen: waiting && String(poppedOn || '') !== ymd };
+}
 function addDays(ymd, n) { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function decisionRow(unlock, approve, ymd) {
   return { Date: ymd, Type: approve ? 'APPROVE' : 'REJECT', Id: unlock.Id, Area: unlock.Area, Title: unlock.Title, What: '', Gain: '', Source: unlock.Source, Status: '' };
 }
-module.exports = { BANK, pickQuest, pickOptions, TEST_QUESTS, isTest, testNeeded, CARDS, AREA_ATTRS, PRIORITY_AREAS, candidates, card, sessionsToday, centerState, decisionRow, CENTER_HEADER };
+module.exports = { BANK, pickQuest, pickOptions, TEST_QUESTS, isTest, testNeeded, CARDS, AREA_ATTRS, PRIORITY_AREAS, candidates, card, sessionsToday, centerState, centerPrompt, decisionRow, CENTER_HEADER };
 
 window.CoachQuests = module.exports; })();
 window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q-PAS-5","Q-STR-1","Q-SPD-1","Q-REC-1"];
@@ -4174,6 +4222,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     n.appendChild(cd);
   }
   $('h-rc').addEventListener('click', function () { show('quests'); });
+  $('h-rcb').addEventListener('click', function () { if (rcHome && rcHome.badge) openPicker(rcHome.cs, rcHome.today, false); });
   $('h-next').addEventListener('click', function () {
     if (!homeNext) return;
     if (homeNext.more.hidden) homeNext.head.click();
@@ -4206,16 +4255,109 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         // Skip rule on Home too: prevention exercises skipped in the last 7 days go first today.
         // Research center status on Home (tap = Quests). Same state as the Quests screen.
         if (window.CoachQuests && window.CoachQuests.centerState) S.readCenter().then(function (c) {
-          var cs = window.CoachQuests.centerState(c.rows || [], g.rows, rows, today), hb = $('h-rc'), msg = '';
+          var Q = window.CoachQuests, cs = Q.centerState(c.rows || [], g.rows, rows, today), hb = $('h-rc'), msg = '';
+          // Pop-up (the athlete, Dec 21): opens by itself once a day when the cards are waiting; after "Later", Home shows (1).
+          var pr = Q.centerPrompt(cs, today, rcPopped()); rcHome = { cs: cs, today: today, badge: pr.badge };
+          // Waiting cards show as a (1) on Home's top bar (tap = the picker); the strip below keeps the other states.
+          $('h-rcb').hidden = !pr.badge;
           if (cs.toApprove.length) msg = 'New drill unlocked: approve it';
-          else if (!cs.saturday && !cs.pickedToday.length && cs.open && cs.options.length) msg = 'Research center: 3 cards ready';
           else if (!cs.saturday && !cs.pickedToday.length && !cs.open) msg = 'Research center: log ' + (2 - cs.sessions) + ' more session' + (2 - cs.sessions === 1 ? '' : 's') + ' to open it';
           hb.hidden = !msg; hb.textContent = msg;
+          if (pr.autoOpen && live && $('rcx').hidden) openPicker(cs, today, true);
         });
         if (live) S.readSets().then(function (sres) { var c = CS.skipCarry(sres.rows || [], today); warnBox('skip-first', c.first.length ? 'Skipped last time, so do these first today: ' + c.first.join(', ') + '.' : '', 'Do first'); });
       });
     });
   }
+  // ---- Research card picker (the athlete, Dec 21). Shows the nightly run's 3 OPTION cards; the pick is the same
+  // Game_Log PICK row as the Quests screen (Rw.pickRow), so the nightly research flow after it is unchanged.
+  var rcHome = null, rcState = null;
+  function rcPopped(v) { try { if (v === undefined) return localStorage.getItem('coach.rc.popped') || ''; localStorage.setItem('coach.rc.popped', v); } catch (e) { return ''; } }
+  function openPicker(cs, today, auto) {
+    if (!cs || !cs.options.length) return;
+    rcPopped(today);
+    var box = $('rcx'), row = $('rcx-row'), Q = window.CoachQuests;
+    rcState = { cs: cs, today: today, sel: -1, busy: false, done: false };
+    row.textContent = ''; box.classList.remove('has-sel'); $('rcx-later').hidden = false; $('rcx-t').textContent = 'Pick 1 card';
+    cs.options.forEach(function (o, i) {
+      var test = Q.isTest && Q.isTest(o.Id), b = el('button', 'rcc' + (test ? ' test' : '')); b.type = 'button';
+      b.setAttribute('aria-label', (o.Area || '') + (test ? ' test' : '') + ': ' + (o.Title || o.Id));
+      var inn = el('span', 'in'), ft = el('span', 'fc ft'), bk = el('span', 'fc bk');
+      ft.appendChild(el('span', 'ar', (o.Area || 'research') + (test ? ' · test' : '')));
+      ft.appendChild(el('span', 'tt', o.Title || o.Id));
+      ft.appendChild(el('span', 'cn', '+' + Rw.COINS.research));
+      bk.appendChild(el('span', '', '?')); inn.appendChild(ft); inn.appendChild(bk); b.appendChild(inn);
+      b.addEventListener('click', function () { rcTap(i); });
+      row.appendChild(b);
+    });
+    rcDetail();
+    box.hidden = false; document.body.style.overflow = 'hidden';
+    // Deal: the cards fly in face down one after another, then flip with a shine (pack-opening style).
+    Array.prototype.forEach.call(row.children, function (c, i) {
+      var inn = c.firstChild, dx = (1 - i) * 110;
+      if (RM || !inn.animate) { inn.style.transform = 'none'; return; }
+      inn.animate([{ transform: 'translate(' + dx + '%,120vh) rotate(' + (i - 1) * 14 + 'deg) rotateY(180deg)' }, { transform: 'translate(0,0) rotate(0) rotateY(180deg)' }],
+        { duration: 520, delay: 120 + i * 130, easing: EASE, fill: 'both' }).onfinish = function () {
+        var f = inn.animate([{ transform: 'rotateY(180deg) scale(1)' }, { transform: 'rotateY(90deg) scale(1.08)', offset: .5 }, { transform: 'rotateY(0deg) scale(1)' }],
+          { duration: 460, delay: 260 + (2 - i) * 40 + i * 150, easing: SPRING, fill: 'both' });
+        f.onfinish = function () { inn.style.transform = 'none'; c.classList.add('shine'); };
+      };
+    });
+    var later = $('rcx-later'); setTimeout(function () { later.focus(); }, 50);
+  }
+  function rcClose() {
+    $('rcx').hidden = true; document.body.style.overflow = '';
+    var wasDone = rcState && rcState.done; rcState = null;
+    if (wasDone) { skillsLoaded = false; loadHome(); }
+  }
+  function rcTap(i) {
+    if (!rcState || rcState.busy || rcState.done) return;
+    if (rcState.sel === i) return rcChoose();          // second tap on the enlarged card = choose it
+    rcState.sel = i; $('rcx').classList.add('has-sel');
+    Array.prototype.forEach.call($('rcx-row').children, function (c, k) { c.classList.toggle('sel', k === i); c.setAttribute('aria-pressed', String(k === i)); });
+    rcDetail();
+  }
+  function rcDetail(err) {
+    var d = $('rcx-d'); d.textContent = ''; if (!rcState) return;
+    if (rcState.sel < 0) { d.appendChild(el('p', 'notice', 'Tap a card to look at it. You pick one a day (+' + Rw.COINS.research + ' coins). Your clone researches it tonight.')); return; }
+    var o = rcState.cs.options[rcState.sel];
+    if (o.What && o.What !== o.Title) d.appendChild(el('p', '', o.What));
+    if (o.Gain) d.appendChild(el('p', 'g', 'Gain: ' + o.Gain));
+    var r = el('div', 'row'), yes = el('button', 'yes', 'Choose this card (+' + Rw.COINS.research + ')'), no = el('button', 'no', 'Not this one');
+    yes.type = 'button'; no.type = 'button';
+    yes.addEventListener('click', rcChoose);
+    no.addEventListener('click', function () { rcState.sel = -1; $('rcx').classList.remove('has-sel'); Array.prototype.forEach.call($('rcx-row').children, function (c) { c.classList.remove('sel'); c.removeAttribute('aria-pressed'); }); rcDetail(); });
+    r.appendChild(yes); r.appendChild(no); d.appendChild(r);
+    d.appendChild(el('p', 'notice', err || 'Or tap the big card again to choose it.'));
+    if (err) d.lastChild.style.color = 'var(--red)';
+  }
+  function rcChoose() {
+    if (!rcState || rcState.busy || rcState.sel < 0) return;
+    var o = rcState.cs.options[rcState.sel], pr = Rw.pickRow(o.Id, rcState.today);
+    if (!pr.ok) return rcDetail(pr.errors[0]);
+    rcState.busy = true; var yes = document.querySelector('#rcx-d .yes'); if (yes) { yes.disabled = true; yes.textContent = 'Saving...'; }
+    S.appendGame(pr.row).then(function (res) {
+      if (!rcState) return;
+      rcState.busy = false;
+      if (!res.ok) return rcDetail('Not saved: ' + res.notice);
+      rcState.done = true;
+      if (skState) { skState.game = skState.game.concat([pr.row]); }
+      var cards = $('rcx-row').children;
+      Array.prototype.forEach.call(cards, function (c, k) { if (k !== rcState.sel) anim(c, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.7) translateY(40px)' }], { duration: 320, easing: EASE, fill: 'forwards' }); });
+      var pc = cards[rcState.sel], rw = $('rcx-row'), dx = Math.round(rw.offsetLeft + rw.offsetWidth / 2 - (pc.offsetLeft + pc.offsetWidth / 2));   // slide the picked card to the middle
+      anim(pc, [{ transform: 'translateX(0) scale(1.16) translateY(-6px)' }, { transform: 'translateX(' + dx * .7 + 'px) scale(1.24) translateY(-10px)', offset: .5 }, { transform: 'translateX(' + dx + 'px) scale(1.16) translateY(-6px)' }], { duration: 620, easing: EASE, fill: 'forwards' });
+      $('rcx-t').textContent = 'Picked';
+      var d = $('rcx-d'); d.textContent = '';
+      $('rcx-later').hidden = true;
+      d.appendChild(el('p', '', 'Researching tonight. Your clone checks the studies before anything unlocks.'));
+      d.appendChild(el('p', 'g', '+' + Rw.COINS.research + ' coins.' + (res.mode === 'sample' ? ' ' + res.notice : '')));
+      var r = el('div', 'row'), ok = el('button', 'yes', 'Done'); ok.type = 'button'; ok.addEventListener('click', rcClose); r.appendChild(ok); d.appendChild(r);
+      setTimeout(function () { ok.focus(); }, 50);
+    });
+  }
+  $('rcx-later').addEventListener('click', rcClose);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('rcx').hidden) rcClose(); });
+
   function renderHome(p, rows, game, today, live, gameNote) {
     $('home').hidden = false;
     var o = $('h-ovr'), was = live ? seen('home.ovr') : undefined;
