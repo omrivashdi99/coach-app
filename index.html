@@ -409,6 +409,7 @@
   .hchip { all:unset; box-sizing:border-box; cursor:pointer; display:grid; gap:2px; padding:8px 12px; min-height:52px; border-radius:14px; border:1px solid var(--line); background:#14231B; line-height:1.25; transition:transform .15s; }
   .hchip small { font-size:12px; color:var(--muted, #A3B3A8); } .hchip b { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .hchip.warn { border-color:color-mix(in srgb,var(--yellow) 45%,var(--line)); background:color-mix(in srgb,var(--yellow) 7%,#14231B); }
+  .hchip.wide { grid-column:1 / -1; } .hchip.wide b { white-space:normal; font-size:14.5px; line-height:1.3; }
   .hchip.warn small { color:#E3CF8F; } .hchip.gold b { color:#F2B705; } .hchip.open { outline:2px solid var(--accent); }
   .hchip:active { transform:scale(.97); } .hchip:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .hfold[data-closed] { display:none; }
@@ -4253,6 +4254,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   // The boxes are still drawn by their own code; this only folds them and mirrors a short label. Problems (plan errors) stay open.
   var CHIP_SRC = ['h-goal', 'h-rc', 'streak-warn', 'test-due', 'late-warn', 'skip-first', 'alerts'];
   function shortLine(t) { t = String(t || '').replace(/\s+/g, ' ').trim(); var m = /^(.{1,40}?)(?:[.;:(]|\s-\s|$)/.exec(t); t = m ? m[1] : t; return t.length > 34 ? t.slice(0, 32).replace(/\s+\S*$/, '') + '...' : t; }
+  function firstSentence(t) { t = String(t || '').replace(/\s+/g, ' ').replace(/\s*\([^)]{1,24}\)(?=:)/g, '').trim(); var m = /^(.+?[.!?])(\s|$)/.exec(t); return m ? m[1] : t; }
   function chipOf(label, line, cls, onTap, target) {
     var c = el('button', 'hchip' + (cls ? ' ' + cls : '')); c.type = 'button';
     c.appendChild(el('small', '', label)); c.appendChild(el('b', '', line)); c.setAttribute('aria-expanded', target && !target.hasAttribute('data-closed') ? 'true' : 'false');
@@ -4276,7 +4278,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     var al = $('alerts');
     if (al && al.children.length) Array.prototype.forEach.call(al.children, function (card) {
       var b = card.querySelector('b'), sp = card.querySelector('span');
-      box.appendChild(chipOf(b ? b.textContent.replace(/:\s*$/, '') : 'Heads up', shortLine(sp ? sp.textContent : card.textContent), 'warn', function () { toggleFold(al); }, al));
+      // Heads-up = one full sentence, what he needs to know (the athlete, Dec 20); the rest opens on tap.
+      box.appendChild(chipOf(b ? b.textContent.replace(/:\s*$/, '') : 'Heads up', firstSentence(sp ? sp.textContent : card.textContent), 'warn wide', function () { toggleFold(al); }, al));
     });
     chipBusy = false;
   }
