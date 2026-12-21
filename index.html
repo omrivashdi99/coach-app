@@ -847,6 +847,18 @@
       .concat(vm.warnings.map(function (r) { return { kind: 'WARNING', row: r }; }));
   }
 
+  // Home shows only what the athlete can act on (the athlete, Dec 21): no "Preview" note (always true), no "log your sleep" notes
+  // (the Check-in quest says that, and the zone badge already counts missing sleep). CHECK rows always stay.
+  var HOME_HIDE = [/^preview$/i];
+  var HOME_HIDE_TEXT = [/^No sleep logged for last night/i, /^3-night sleep check skipped/i, /^Tomorrow's plan can still change/i];
+  function homeAlerts(vm) {
+    return alertRows(vm).filter(function (a) {
+      if (a.kind === 'CHECK') return true;
+      var t = str(a.row.title), d = str(a.row.details);
+      return !HOME_HIDE.some(function (re) { return re.test(t); }) && !HOME_HIDE_TEXT.some(function (re) { return re.test(d); });
+    });
+  }
+
   function num(v) { var s = str(v); if (s === '') return null; var n = Number(s); return isFinite(n) ? n : NaN; }
 
   // input: raw form values (strings). Returns { ok, errors[], row } where row keys are Daily Report columns.
@@ -1041,7 +1053,7 @@
     lateAdvice: lateAdvice, sessionKind: sessionKind,
     plannedToLog: plannedToLog,
     parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
-    safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, validateLog: validateLog, toRowArray: toRowArray,
+    safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, homeAlerts: homeAlerts, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
     morningLog: morningLog, sessionLog: sessionLog, plannedSessions: plannedSessions,
     EFFORT_WORDS: EFFORT_WORDS, sleepRecheck: sleepRecheck, SLEEP_MIN_HOURS: SLEEP_MIN_HOURS, BALL_WORDS: BALL_WORDS, groupWeek: groupWeek, addDaysYmd: addDaysYmd
@@ -3334,7 +3346,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         : 'The PC did not make a short-sleep plan (it needs the latest code), so the heavy sessions are hidden. Do light recovery only, and your calendar still shows the GREEN plan.'));
       al.appendChild(sc);
     }
-    L.alertRows(vm).forEach(function (a) {
+    L.homeAlerts(vm).forEach(function (a) {
       var c = el('div', 'card alert rise ' + a.kind);
       c.appendChild(el('b', '', a.kind === 'CHECK' ? 'CHECK - ' + (a.row.title || 'rule failed') : (a.row.title ? a.row.title + ':' : 'Heads up:')));
       c.appendChild(el('span', '', a.row.details));
@@ -4262,18 +4274,23 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     c.addEventListener('click', onTap); return c;
   }
   function toggleFold(node) { if (node.hasAttribute('data-closed')) node.removeAttribute('data-closed'); else node.setAttribute('data-closed', ''); paintChips(); }
-  var chipBusy = false;
+  var chipBusy = false, skipFirstNames = [];
   function paintChips() {
     var box = $('h-chips'); if (!box || chipBusy) return; chipBusy = true; box.textContent = '';
     var g = $('h-goal');
     if (g && !g.hidden) box.appendChild(chipOf($('h-goal-c').textContent ? 'Saving for ' + $('h-goal-n').textContent.replace(/\s*\(.*\)\s*$/, '') : 'Saving for', $('h-goal-c').textContent || 'Pick a prize', 'gold', function () { g.click(); }));
+    // No Research center chip (the athlete, Dec 21): the Research pick quest already says it. A drill to approve still shows (it is a decision).
     var rc = $('h-rc');
-    if (rc && !rc.hidden && rc.textContent) box.appendChild(chipOf('Research center', shortLine(rc.textContent.replace(/^Research center:\s*/, '')), '', function () { rc.click(); }));
+    if (rc && !rc.hidden && /approve/i.test(rc.textContent)) box.appendChild(chipOf('Research center', 'Approve a new drill', '', function () { rc.click(); }));
     ['streak-warn', 'test-due', 'late-warn', 'skip-first'].forEach(function (id) {
       var w = $(id), card = w && w.firstChild; if (!card) return;
       var b = card.querySelector('b'), sp = card.querySelector('span');
-      var label = b ? b.textContent.replace(/:\s*$/, '') : 'Heads up';
-      box.appendChild(chipOf(label === 'Tests' ? 'Test week' : label, label === 'Tests' ? 'Log your skill tests' : shortLine(sp ? sp.textContent : ''), 'warn', function () { toggleFold(w); }, w));
+      var label = b ? b.textContent.replace(/:\s*$/, '') : 'Heads up', t = sp ? sp.textContent : '', line = shortLine(t);
+      // One short line that fits (the athlete, Dec 21); the full text opens on tap.
+      if (label === 'Tests') { label = 'Test week'; line = 'Log your skill tests'; }
+      else if (id === 'streak-warn') { label = /No fire yet/.test(t) ? 'No fire yet' : /shield/.test(t) ? 'Fire: shield tonight' : 'Fire goes out tonight'; line = 'Train or recover'; }
+      else if (id === 'skip-first') { var names = skipFirstNames; label = 'Do first (skipped)'; line = names.length ? names[0] + (names.length > 1 ? ' +' + (names.length - 1) : '') : 'Skipped items'; }
+      box.appendChild(chipOf(label, line, 'warn', function () { toggleFold(w); }, w));
     });
     var al = $('alerts');
     if (al && al.children.length) Array.prototype.forEach.call(al.children, function (card) {
@@ -4318,7 +4335,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
           hb.hidden = !msg; hb.textContent = msg;
           if (pr.autoOpen && live && $('rcx').hidden) openPicker(cs, today, true);
         });
-        if (live) S.readSets().then(function (sres) { var c = CS.skipCarry(sres.rows || [], today); warnBox('skip-first', c.first.length ? 'Skipped last time, so do these first today: ' + c.first.join(', ') + '.' : '', 'Do first'); });
+        if (live) S.readSets().then(function (sres) { var c = CS.skipCarry(sres.rows || [], today); skipFirstNames = c.first.slice(); warnBox('skip-first', c.first.length ? 'Skipped last time, so do these first today: ' + c.first.join(', ') + '.' : '', 'Do first'); });
       });
     });
   }
