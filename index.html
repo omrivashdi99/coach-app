@@ -178,6 +178,11 @@
   details.fold { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:10px 14px; margin:0 0 10px; } details.fold summary { cursor:pointer; font:700 16px "Space Grotesk",sans-serif; min-height:32px; display:flex; align-items:center; }
   .look { font-size:12.5px; color:var(--muted); margin:6px 0; } .look b { color:var(--ink); }
   .zwhy { font-size:13px; color:var(--muted); margin:4px 2px 0; }
+  /* Quests: today's list stays open, the rest is one line each (the athlete, Dec 27) */
+  .qf summary .count { margin-left:auto; font:600 13px Inter,sans-serif; color:var(--muted); } .qf summary { gap:10px; } .qf[open] summary { margin-bottom:6px; } #sk-daily .k + div:not(:empty) + .k { margin-top:12px; }
+  /* Tap the day's color: why it is that color */
+  button.badge { border:0; cursor:pointer; position:relative; } button.badge::after { content:""; position:absolute; inset:-10px -4px; }
+  .zpop { position:absolute; top:100%; left:14px; right:14px; margin-top:6px; padding:12px 14px; border-radius:16px; background:#22372C; border:1px solid var(--line); font-size:14.5px; line-height:1.4; } .zpop p { margin:0 0 8px; } .zpop p:last-child { margin:0; color:var(--muted); font-size:13px; }
   /* Switching tabs: the new screen fades up */
   .view-in { animation:viewin .32s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes viewin { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
@@ -246,7 +251,7 @@
   @keyframes beat { 0% { box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent); } 100% { box-shadow:0 0 0 12px transparent; } }
   .h-note { font-size:12px; margin:0 4px 6px; }
   .item.flash > button { animation:flash 1.2s ease-out 1; } @keyframes flash { 0%,40% { box-shadow:inset 0 0 0 3px var(--accent); } 100% { box-shadow:inset 0 0 0 1.5px var(--accent); } }
-  .side .tier { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .tier { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
   .sq { border-top:1px solid var(--line); padding:9px 0; } .sq:first-of-type { border-top:0; }
   .sq > button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; min-height:44px; }
   .sq b { font-size:14.5px; } .sq .c { font:700 13px "Space Grotesk",sans-serif; color:#F2B705; } .sq.lock { opacity:.5; } .sq.got b::before { content:"✓ "; color:var(--accent); }
@@ -470,7 +475,7 @@
 <body>
 <main>
   <section id="view-today">
-    <div class="bar"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><button class="rcb" id="h-rcb" type="button" hidden aria-label="Research cards: 1 decision waiting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="#F2B705" stroke-width="2" transform="rotate(-10 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#1A2A21" stroke="#F2B705" stroke-width="2"/></svg><span class="rcbub">1</span></button><span id="zone" class="badge UNKNOWN">-</span></div>
+    <div class="bar"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><button class="rcb" id="h-rcb" type="button" hidden aria-label="Research cards: 1 decision waiting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="#F2B705" stroke-width="2" transform="rotate(-10 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#1A2A21" stroke="#F2B705" stroke-width="2"/></svg><span class="rcbub">1</span></button><button type="button" id="zone" class="badge UNKNOWN" aria-expanded="false" aria-controls="zone-pop">-</button><div class="zpop" id="zone-pop" role="status" hidden></div></div>
     <div class="hero" id="top">
       <div class="row"><span id="week" class="tag" hidden></span><span id="md" class="tag" hidden></span></div>
       <p id="zone-why" class="zwhy" hidden></p>
@@ -551,10 +556,10 @@
   <section id="view-quests" hidden>
     <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Quests</h1><span class="count coins" id="sk-coins" style="margin-left:auto">0 coins</span></div>
     <div class="card quest" id="sk-daily"></div>
-    <div class="card quest side" id="sk-side"></div>
-    <div class="card quest" id="sk-research"></div>
-    <div class="card quest" id="sk-weekly"></div>
-    <div class="card quest boss" id="sk-boss"></div>
+    <details class="fold qf" id="sk-side-f"><summary>Side quests<span class="count" id="sk-side-n"></span></summary><div id="sk-side"></div></details>
+    <details class="fold qf" id="sk-research-f"><summary>Research center<span class="count" id="sk-research-n"></span></summary><div id="sk-research"></div></details>
+    <details class="fold qf" id="sk-weekly-f"><summary>Weekly quests<span class="count" id="sk-weekly-n"></span></summary><div id="sk-weekly"></div></details>
+    <details class="fold qf" id="sk-boss-f"><summary>Monthly boss<span class="count" id="sk-boss-n"></span></summary><div id="sk-boss"></div></details>
   </section>
 
   <section id="view-shop" hidden>
@@ -673,7 +678,6 @@
       <p id="s-result" class="notice"></p>
     </div>
     </div>
-    <p class="notice" id="log-date" style="font-size:12px"></p>
   </section>
 </main>
 <div class="rcx" id="rcx" hidden role="dialog" aria-modal="true" aria-labelledby="rcx-t">
@@ -725,7 +729,7 @@
 
   // "zone=GREEN; md=MD-3; week=2 (lighter)" -> { zone, md, week, lighter, raw }
   function parseMeta(details) {
-    var out = { zone: '', md: '', week: null, lighter: false, why: '', testWeek: false, phase: '', raw: str(details) };
+    var out = { zone: '', md: '', week: null, lighter: false, why: '', testWeek: false, testDays: [], phase: '', raw: str(details) };
     out.raw.split(';').forEach(function (part) {
       var i = part.indexOf('=');
       if (i < 0) return;
@@ -735,6 +739,9 @@
       else if (k === 'md') out.md = v;
       else if (k === 'why') out.why = v;
       else if (k === 'tests') out.testWeek = /^week$/i.test(v);
+      else if (k === 'testdays') out.testDays = v.split('|').map(function (x) {
+        var t = /^(\d{4}-\d{2}-\d{2}):([a-z0-9_,]+)$/.exec(x.trim()); return t && { date: t[1], tests: t[2].split(',') };
+      }).filter(Boolean);
       else if (k === 'phase') out.phase = v.toUpperCase();
       else if (k === 'week') {
         var m = /^(\d+)\s*(\(lighter\))?$/i.exec(v);
@@ -743,6 +750,19 @@
     });
     if (['GREEN', 'YELLOW', 'RED'].indexOf(out.zone) < 0) out.zone = 'UNKNOWN';
     return out;
+  }
+
+  // First planned day that holds one of these tests; '' when none does.
+  function nextTest(days, ids) {
+    return (days || []).filter(function (d) { return d.tests.some(function (t) { return ids.indexOf(t) >= 0; }); }).map(function (d) { return d.date; }).sort()[0] || '';
+  }
+  // What the day's color means (engine rule: load vs last week, a log from yesterday, sleep). -> lines to show.
+  function zoneText(zone, why) {
+    var w = str(why).trim().replace(/\.?$/, '');
+    var first = zone === 'GREEN' ? 'GREEN: no warning signs. Your training load is steady, nothing is missing from yesterday, and no short or poor sleep is logged. Train as planned.'
+      : zone === 'YELLOW' ? 'YELLOW: ' + (w || 'the plan did not give the reason') + '. Train as planned, with care.'
+      : zone === 'RED' ? 'RED: ' + (w || 'the plan did not give the reason') + '. Light work only today.' : 'No color yet: today\'s plan has not loaded.';
+    return [first, 'Yellow = load is climbing, no log from yesterday, or short or poor sleep. Red = load jumped a lot.'];
   }
 
   // "Carbs: x | Protein: y | Veg + fat: z" -> [{label:'Carbs', text:'x'}, ...]. Never drops a part.
@@ -841,7 +861,7 @@
       if (row.section === 'META') {
         if (vm.meta) { vm.errors.push('More than one META row (row ' + row.line + ' ignored).'); return; }
         var m = parseMeta(row.details);
-        vm.meta = { date: row.time, weekday: row.title, zone: m.zone, md: m.md, week: m.week, lighter: m.lighter, why: m.why, testWeek: m.testWeek, inSeason: m.phase === 'IN-SEASON', status: row.status || 'OK' };
+        vm.meta = { date: row.time, weekday: row.title, zone: m.zone, md: m.md, week: m.week, lighter: m.lighter, why: m.why, testWeek: m.testWeek, testDays: m.testDays, inSeason: m.phase === 'IN-SEASON', status: row.status || 'OK' };
         if (!/^\d{4}-\d{2}-\d{2}$/.test(vm.meta.date)) vm.errors.push('META date "' + vm.meta.date + '" is not YYYY-MM-DD.');
         if (m.zone === 'UNKNOWN') vm.errors.push('META zone missing or not GREEN/YELLOW/RED.');
         return;
@@ -1103,7 +1123,7 @@
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
     lateAdvice: lateAdvice, sessionKind: sessionKind, drillMins: drillMins, drillDose: drillDose,
     plannedToLog: plannedToLog,
-    parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY, TIME_ZONE: TIME_ZONE,
+    parseMeta: parseMeta, nextTest: nextTest, zoneText: zoneText, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY, TIME_ZONE: TIME_ZONE,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, homeAlerts: homeAlerts, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
     morningLog: morningLog, sessionLog: sessionLog, plannedSessions: plannedSessions,
@@ -3872,12 +3892,19 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     return vm;
   }
   var lastPlanRes = null;
+  // Tap the color for the reason (the athlete, Dec 27). The words follow the engine's zone rule; the reason itself comes from the plan.
+  function zonePop(open) {
+    var p = $('zone-pop'), m = planVm && planVm.meta; p.textContent = ''; p.hidden = !open; $('zone').setAttribute('aria-expanded', String(!!open)); if (!open) return;
+    L.zoneText(m && m.zone, m && m.why).forEach(function (t) { p.appendChild(el('p', '', t)); });
+  }
+  $('zone').addEventListener('click', function (e) { e.stopPropagation(); zonePop($('zone-pop').hidden); });
+  document.addEventListener('click', function (e) { if (!$('zone-pop').hidden && !e.target.closest('#zone-pop')) zonePop(false); });
   function renderPlan(res) {
     lastPlanRes = res;
     var vm = applyZoneFix(L.parsePlan(res.rows, { today: L.todayNY() }));
     if (!vm.stale) showPlanned(vm);
     planVm = vm.stale ? null : vm; if (skillsLoaded && skState) renderQuests();
-    $('notice').textContent = res.notice || (res.mode === 'live' ? 'From your sheet.' : '');
+    $('notice').textContent = res.notice || '';
     var probs = $('problems'); probs.textContent = '';
     vm.errors.forEach(function (e) { probs.appendChild(el('div', 'card error', e)); });
     if (!vm.meta) { $('day').textContent = res.mode === 'error' ? 'Could not load today' : 'No plan for today'; return; }
@@ -3894,7 +3921,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       var sc = el('div', 'card alert rise');
       sc.appendChild(el('b', '', vm.sleepSwitch === 'plan' ? 'Short sleep: switched to the YELLOW plan' : 'Short sleep: today is YELLOW'));
       sc.appendChild(el('span', '', vm.sleepSwitch === 'plan'
-        ? 'The coach made this version at 5:15 AM for a poor night. Your calendar still shows the GREEN plan: follow this screen.'
+        ? 'The coach made this version for a poor night. Your calendar still shows the GREEN plan: follow this screen.'
         : 'The PC did not make a short-sleep plan (it needs the latest code), so the heavy sessions are hidden. Do light recovery only, and your calendar still shows the GREEN plan.'));
       al.appendChild(sc);
     }
@@ -4160,7 +4187,6 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   var words = function (pairs) { var m = {}; pairs.forEach(function (p) { m[p[0]] = p[1]; }); return function (v) { return m[v]; }; };
   choiceBox('rpe', L.EFFORT_WORDS.map(function (p) { return p[0]; }), words(L.EFFORT_WORDS));
   choiceBox('ballConfidence', L.BALL_WORDS.map(function (p) { return p[0]; }), words(L.BALL_WORDS));
-  $('log-date').textContent = 'Each save adds one row to Daily Report for ' + L.todayNY() + '.';
 
   var lastVm = null;
   function showPlanned(vm) {
@@ -4567,7 +4593,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     S.readDaily().then(function (res) {
       var live = res.mode === 'live', rows = live ? X.toObjects(res.values) : SAMPLE_ROWS;
       var today = live ? L.todayNY() : '2027-01-04';
-      $('sk-note').textContent = live ? (rows.length ? 'From your Daily Report. Ratings move only with real tests; training fills the XP line under each bar.' : 'No log yet.') : 'SAMPLE DATA (not yours): ' + (res.notice || 'connect your sheet to see your real ratings.');
+      $('sk-note').textContent = live ? (rows.length ? 'Only tests move your score. Training fills the thin blue line.' : 'No log yet.') : 'SAMPLE DATA (not yours): ' + (res.notice || 'connect your sheet to see your real ratings.');
       S.readGame().then(function (g) {
         S.readSets().then(function (sres) {
         var sh = Rw.unlocks(rows, g.rows, today, 0).shieldDates, po = profOpts(today, sh, Rw.filmDates(g.rows, today), live ? sres.rows : [], g.rows), prof = K.profile(rows, po);
@@ -4609,9 +4635,10 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     lines.forEach(function (x) { if (x) c.appendChild(el('p', '', x)); }); return c;
   }
   function renderCenter(r, st, dq, u) {
-    var Q = window.CoachQuests; r.textContent = ''; r.appendChild(el('div', 'k', 'Research center'));
+    var Q = window.CoachQuests; r.textContent = ''; $('sk-research-n').textContent = '';
     if (!Q || !Q.centerState) return;
     var cs = Q.centerState(st.center || [], st.game, st.rows, st.today);
+    $('sk-research-n').textContent = !dq || cs.saturday ? 'closed today' : cs.toApprove.length ? 'new drill to approve' : cs.pickedToday.length ? 'picked today' : !cs.open ? cs.sessions + ' of 2 sessions' : cs.options.length ? 'pick a card' : '';
     cs.toApprove.forEach(function (x) {
       var c = centerCard('Unlocked: ' + x.Title, [x.What, x.Gain ? 'Gain: ' + x.Gain : '', x.Source ? 'Study: ' + x.Source : ''], 'NEW DRILL');
       var row = el('div', 'row');
@@ -4671,7 +4698,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     renderCenter($('sk-research'), st, dq, u);
     // Side quests: up to 2 a day; harder pays more; x2 when a study backs it; a short note is the proof
     var sd = $('sk-side'); sd.textContent = ''; var t = Rw.sideToday(st.game, st.today);
-    sd.appendChild(el('div', 'k', 'Side quests' + (t ? ' · ' + t.left + ' of ' + Rw.SIDE_PER_DAY + ' left today' : '')));
+    $('sk-side-n').textContent = t ? t.left + ' of ' + Rw.SIDE_PER_DAY + ' left today' : 'closed today';
     if (!t) sd.appendChild(el('p', 'notice', 'No side quests on Shabbat.'));
     else {
       var AREA = { film: 'Film study', sleep: 'Sleep', mind: 'Mindset' }, lastArea = '';
@@ -4704,12 +4731,13 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       });
     }
     // Weekly
-    var wk = $('sk-weekly'); wk.textContent = ''; wk.appendChild(el('div', 'k', 'Weekly quests (Sunday to Friday)'));
+    var wk = $('sk-weekly'); wk.textContent = '';
     var wq = Rw.weeklyQuests(st.rows, st.today);
+    $('sk-weekly-n').textContent = wq.quests.filter(function (q) { return q.done; }).length + ' of ' + wq.quests.length + ' done';
     wq.quests.forEach(function (q) { wk.appendChild(qline(q.done, q.label + ' (' + q.progress + '/' + q.goal + ')', q.coins)); });
     wk.appendChild(qline(wq.chest.done, 'Weekly chest: all three', wq.chest.coins + ' + shield'));
     // Monthly boss
-    var bo = $('sk-boss'); bo.textContent = ''; bo.appendChild(el('div', 'k', 'Monthly boss: test block'));
+    var bo = $('sk-boss'); bo.textContent = ''; $('sk-boss-n').textContent = '+' + Rw.COINS.boss + ' coins';
     bo.appendChild(el('p', 'notice', 'Beat your last result on 3 tests in one test block (weeks 4 and 8): +' + Rw.COINS.boss + ' coins and a streak shield.'));
     var bs = Rw.bosses(st.rows), lb = bs[bs.length - 1];
     if (lb) bo.appendChild(el('p', '', 'Last test block ' + lb.date + ': better on ' + lb.better.length + ' test' + (lb.better.length === 1 ? '' : 's') + (lb.beaten ? '. Boss beaten!' : '.')));
@@ -4781,6 +4809,11 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   }
   function tested(p) { return p.ovrTested; }   // skills with a pro number: only these make the overall (the athlete, Dec 27)
   function shield(color) { $('sk-badge').setAttribute('fill', color); }
+  // Planned test day of a skill, from the plan's META line (the athlete, Dec 27: a date instead of a dash). '' when none is planned.
+  function testDate(attrId) {
+    var d = L.nextTest((planVm && planVm.meta && planVm.meta.testDays) || [], K.TESTS.filter(function (t) { return t.attrs.indexOf(attrId) >= 0; }).map(function (t) { return t.id; }));
+    return !d ? '' : d < L.todayNY() ? 'Due' : shortDate(d);
+  }
   function renderSkills(p, live, dates) {
     // OVR: count up + glow when it rose since you last looked
     var o = $('sk-ovr'), lastOvr = live ? seen('ovr') : undefined;
@@ -4817,7 +4850,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         if (col && !col.passed) { var mk = el('span', 'mark'); mk.style.left = col.position + '%'; mk.title = 'College level'; trk.appendChild(mk); }
         var xpw = el('div', 'xp'), xpi = el('i'); xpi.style.transform = 'scaleX(' + Math.min(1, a.xp / p.xpFull) + ')'; xpw.appendChild(xpi);
         bar.appendChild(trk); bar.appendChild(xpw); b.appendChild(bar);
-        var v = el('div', 'v' + (a.rating === null ? ' none' : a.kind === 'pro' ? '' : ' own'), a.rating === null ? '-' : '0'); b.appendChild(v);
+        var v = el('div', 'v' + (a.rating === null ? ' none' : a.kind === 'pro' ? '' : ' own'), a.rating === null ? (testDate(a.id) || '-') : '0'); b.appendChild(v);
         box.appendChild(b);   // compact (the athlete, Dec 20): one line per skill; what it means and its tests open on tap
         if (a.rating !== null) {
           var was = live ? seen('a.' + a.id) : undefined, from = typeof was === 'number' ? was : 0;
@@ -4828,7 +4861,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var det = el('div', 'detail'); det.hidden = true; box.appendChild(det);
         if (a.about) det.appendChild(el('div', '', a.about));   // one sentence: what it gives you (the athlete, Dec 17)
         det.appendChild(el('div', 'src', a.rating === null ? 'Not tested yet.' : a.kind === 'pro' ? 'Your latest result as % of pro level. It counts in your overall.' : a.kind === 'own' ? 'No pro number exists for this test, so it compares you with yourself. It stays out of your overall.' : 'Provisional target: no pro number yet. It stays out of your overall.'));
-        det.appendChild(el('div', '', 'XP since last test: ' + Math.min(a.xp, p.xpFull) + ' / ' + p.xpFull + (a.full ? '. Bar full: you can retest this any day (it doesn\'t have to be a test week). It will also open this skill\'s next research tier once the research center is built (next update). The bar restarts after the test.' : '. XP shows your work; the rating moves only with a test.')));
+        det.appendChild(el('div', '', 'XP since last test: ' + Math.min(a.xp, p.xpFull) + ' / ' + p.xpFull + (a.full ? '. Bar full: you can retest this any day (it doesn\'t have to be a test week). The bar restarts after the test.' : '. XP shows your work; the rating moves only with a test.')));
         if (a.id === 'strength_lower' || a.id === 'strength_upper') det.appendChild(el('div', 'src', bodyKg() ? 'Also updates from your heavy sets (1-2 left or Max), best of the last 28 days, at ' + bodyKg() + ' kg body weight.' : 'Add your body weight in Profile so heavy sets can update this rating.'));
         a.tests.forEach(function (tid) {
           var t = p.tests[tid]; if (!t) { det.appendChild(el('div', 'src', 'From your latest match card: runs in behind per 90 min. Pro strikers make about 5 (R105).')); return; }
@@ -4838,7 +4871,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
           if (t.college) w.appendChild(el('div', 'src', 'College level ' + t.college.value + ' ' + t.unit + ' (' + t.college.src + ')' + (t.college.passed ? ': already past it' : '')));
           det.appendChild(w);
         });
-        if (!a.tests.length) det.appendChild(el('div', 'src', 'Log a Skill test (Log tab) to get this rating.'));
+        if (!a.tests.length) det.appendChild(el('div', 'src', testDate(a.id) ? 'Test planned: ' + testDate(a.id) + '. It will be in your Today list.' : 'To get this rating: Today, Another session, Skill test.'));
         b.addEventListener('click', function () { det.hidden = !det.hidden; });
       });
     });
@@ -5002,7 +5035,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     else { var m = start - now; cd.textContent = m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; cd.appendChild(el('small', '', 'to go')); }
     n.appendChild(cd);
   }
-  $('h-rc').addEventListener('click', function () { show('quests'); });
+  $('h-rc').addEventListener('click', function () { $('sk-research-f').open = true; show('quests'); });
   $('h-rcb').addEventListener('click', function () { if (rcHome && rcHome.badge) openPicker(rcHome.cs, rcHome.today, false); });
   $('h-next').addEventListener('click', function () {
     if (nextKey) openTask(nextKey);
