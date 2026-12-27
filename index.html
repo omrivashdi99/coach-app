@@ -85,12 +85,14 @@
 
   /* ===== v2 layout (the athlete, Dec 15: compact, tomorrow clearly apart, a real tab bar, smooth motion) ===== */
   main { padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 108px); }
-  .hero { background:none; border:0; padding:6px 2px 2px; margin:0 0 6px; }
-  .hero .top { display:flex; align-items:center; gap:10px; }
-  .hero .brand { margin:0; } .hero .brand svg { width:30px; height:30px; }
-  .hero h1 { font-size:20px; margin:0; flex:1; letter-spacing:-.01em; }
-  .hero .badge { font-size:12px; padding:5px 10px; letter-spacing:.06em; }
-  .hero .row { margin-top:8px; gap:6px; } .hero .tag { font-size:12.5px; padding:4px 10px; color:var(--muted); }
+  .hero { background:none; border:0; padding:0 2px 2px; margin:0 0 6px; }
+  /* The bar with the menu stays on screen while the page scrolls (the athlete, Dec 27). Solid, so nothing shows through it or behind the phone's clock. */
+  .bar { position:sticky; top:0; z-index:9; display:flex; align-items:center; gap:10px; margin:calc(-10px - env(safe-area-inset-top)) -14px 6px; padding:calc(env(safe-area-inset-top) + 10px) 16px 8px; background:var(--bg); border-bottom:1px solid transparent; }
+  body.scrolled .bar { border-bottom-color:var(--line); }
+  .bar .brand { margin:0; } .bar .brand svg { width:30px; height:30px; }
+  .bar h1 { font-size:20px; margin:0; flex:1; letter-spacing:-.01em; }
+  .bar .badge { font-size:12px; padding:5px 10px; letter-spacing:.06em; }
+  .hero .row { margin-top:0; gap:6px; } .hero .tag { font-size:12.5px; padding:4px 10px; color:var(--muted); }
   .hero .notice { font-size:12.5px; margin:6px 0 0; }
   .alert { border:1px solid color-mix(in srgb, var(--yellow) 35%, var(--line)); border-left:4px solid var(--yellow); padding:10px 12px; border-radius:14px; font-size:14.5px; margin:8px 0; }
   .alert b { display:inline; margin-right:6px; }
@@ -134,10 +136,12 @@
   .tmr .r .d { justify-self:center; width:8px; height:8px; border-radius:50%; background:var(--line); }
   .tmr .r.SESSION { color:var(--ink); } .tmr .r.SESSION .d { background:var(--accent); }
   .tmr .r.MEAL .d { background:#E8A05C; }
-  /* Tab bar: floating glass bar, icon + label, a sliding pill under the active tab */
+  /* Tab bar: floating solid bar (the glass blur smeared the page behind it; the athlete, Dec 27), icon + label, a sliding pill under the active tab */
   nav { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom) + 10px); max-width:536px; margin:0 auto; display:grid; grid-template-columns:repeat(4,1fr);
-        padding:6px; border-radius:24px; background:rgba(22,36,29,.72); -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
-        border:1px solid rgba(255,255,255,.08); box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); z-index:10; }
+        padding:6px; border-radius:24px; background:#16241D;
+        border:1px solid var(--line); z-index:10; }
+  /* Covers the gap under the tab bar, so the page ends at the bar */
+  body::after { content:""; position:fixed; left:0; right:0; bottom:0; height:calc(env(safe-area-inset-bottom) + 44px); background:var(--bg); z-index:8; pointer-events:none; }
   nav .pill { position:absolute; top:6px; bottom:6px; left:6px; width:calc((100% - 12px) / 4); border-radius:18px; background:color-mix(in srgb, var(--accent) 16%, transparent);
         transition:transform .38s cubic-bezier(.3,1.3,.5,1); pointer-events:none; }
   nav button { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 0 7px; font:600 11.5px Inter,sans-serif; letter-spacing:.02em; color:var(--muted); background:none; border:0; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:color .25s; }
@@ -149,7 +153,7 @@
   /* ☰ menu (Dec 17): Quests, Week, Shop, Power-ups, Profile */
   .menu-btn { all:unset; box-sizing:border-box; cursor:pointer; width:44px; height:44px; flex:none; display:grid; place-items:center; border-radius:14px; background:var(--card); border:1px solid var(--line); color:var(--ink); }
   .menu-btn:focus-visible { outline:3px solid var(--accent); } .menu-btn svg { width:22px; height:22px; }
-  .vhead { display:flex; align-items:center; gap:12px; margin:2px 0 12px; } .vhead h1 { margin:0; font-size:26px; }
+  .vhead { gap:12px; padding-left:14px; padding-right:14px; } .vhead h1 { flex:none; font-size:26px; }
   #drawer { position:fixed; inset:0; z-index:30; } #drawer[hidden] { display:none; }
   #drawer .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); animation:fadein .2s both; }
   #drawer .sheet { position:absolute; top:0; bottom:0; left:0; width:min(84vw,340px); background:#101C16; border-right:1px solid var(--line); padding:calc(env(safe-area-inset-top) + 18px) 14px 24px; display:grid; align-content:start; gap:8px; animation:slidein .28s cubic-bezier(.2,.8,.2,1) both; overflow-y:auto; }
@@ -357,7 +361,7 @@
   [hidden] { display:none !important; }
   /* Match-day beast mode (the athlete, Dec 17): purple, not red (red = readiness warning). Only on the match day itself. */
   body.beast { --accent:#B56CFF; --accent-ink:#12051F; --blue:#B56CFF; }
-  body.beast .hero { background:radial-gradient(120% 90% at 0% 0%, rgba(181,108,255,.35), transparent 60%); border-radius:22px; }
+  body.beast .bar { background:radial-gradient(120% 90% at 0% 0%, rgba(181,108,255,.35), transparent 60%), var(--bg); }
   .beast-card { border:1px solid #B56CFF; background:linear-gradient(160deg, rgba(181,108,255,.22), var(--card) 60%); border-radius:20px; padding:14px 16px; margin:10px 0; }
   .beast-card h2 { margin:0; font-size:22px; letter-spacing:.04em; text-transform:uppercase; }
   .beast-card .ko { color:#D9B8FF; font-weight:600; margin:2px 0 8px; }
@@ -422,7 +426,7 @@
   #h-focus, #h-focus-h { display:none !important; }
   /* Today = one checklist (the athlete, Dec 27): tick a task, tap it for details. Replaces Home's schedule and the beast-mode list. */
   .tbar { height:8px; border-radius:4px; background:#26382E; overflow:hidden; margin:2px 4px 12px; } .tbar i { display:block; height:100%; width:100%; background:var(--accent); transform-origin:left; transform:scaleX(0); transition:transform .5s cubic-bezier(.2,.8,.2,1); }
-  .task { background:var(--card); border:1px solid var(--line); border-radius:16px; margin:0 0 8px; overflow:hidden; }
+  .task { scroll-margin-top:calc(env(safe-area-inset-top) + 72px); background:var(--card); border:1px solid var(--line); border-radius:16px; margin:0 0 8px; overflow:hidden; }
   .task.next { border-color:var(--accent); } .task .tr { display:grid; grid-template-columns:52px 1fr; align-items:stretch; }
   .task .ck { all:unset; box-sizing:border-box; cursor:pointer; display:grid; place-items:center; min-height:56px; }
   .ckb { width:26px; height:26px; box-sizing:border-box; border-radius:50%; border:2px solid var(--muted); display:grid; place-items:center; color:transparent; transition:background .2s, transform .2s; }
@@ -466,8 +470,8 @@
 <body>
 <main>
   <section id="view-today">
+    <div class="bar"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><button class="rcb" id="h-rcb" type="button" hidden aria-label="Research cards: 1 decision waiting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="#F2B705" stroke-width="2" transform="rotate(-10 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#1A2A21" stroke="#F2B705" stroke-width="2"/></svg><span class="rcbub">1</span></button><span id="zone" class="badge UNKNOWN">-</span></div>
     <div class="hero" id="top">
-      <div class="top"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0D1712"/><circle cx="60" cy="60" r="34" fill="none" stroke="#C8F135" stroke-width="7"/><path class="pulse" d="M22 62 H44 L51 46 L60 78 L68 54 L74 62 H98" fill="none" stroke="#C8F135" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h1 id="day">Loading today...</h1><button class="rcb" id="h-rcb" type="button" hidden aria-label="Research cards: 1 decision waiting"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="11" height="15" rx="2" fill="none" stroke="#F2B705" stroke-width="2" transform="rotate(-10 8.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#1A2A21" stroke="#F2B705" stroke-width="2"/></svg><span class="rcbub">1</span></button><span id="zone" class="badge UNKNOWN">-</span></div>
       <div class="row"><span id="week" class="tag" hidden></span><span id="md" class="tag" hidden></span></div>
       <p id="zone-why" class="zwhy" hidden></p>
       <p id="notice" class="notice"></p>
@@ -503,13 +507,13 @@
   </section>
 
   <section id="view-week" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Week</h1></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Week</h1></div>
     <p class="notice" id="week-notice">Loading your calendar...</p>
     <div class="cal" id="week-days"></div>
   </section>
 
   <section id="view-more" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Progress</h1></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Progress</h1></div>
     <div class="tiles" id="pg-tiles"><div class="tile wide"><b>-</b><span>Loading your log...</span></div></div>
     <details class="fold" id="wk-fold"><summary id="wk-head">Sunday review</summary><div id="weekly"></div></details>
     <details class="fold" id="lift-fold"><summary>Gym lifts <span class="count" id="lift-count" style="margin-left:8px"></span></summary><div id="lifts"></div></details>
@@ -523,7 +527,7 @@
 
 
   <section id="view-skills" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Skills</h1></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Skills</h1></div>
     <div class="sk-hero" id="sk-hero">
       <div class="ovr"><span class="n" id="sk-ovr">-</span><span class="l">OVR</span></div>
       <div class="rank" id="sk-rank">
@@ -540,12 +544,12 @@
   </section>
 
   <section id="view-achievements" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Achievements</h1><span class="count" id="sk-ach-count" style="margin-left:auto"></span></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Achievements</h1><span class="count" id="sk-ach-count" style="margin-left:auto"></span></div>
     <div id="sk-achs"></div>
   </section>
 
   <section id="view-quests" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Quests</h1><span class="count coins" id="sk-coins" style="margin-left:auto">0 coins</span></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Quests</h1><span class="count coins" id="sk-coins" style="margin-left:auto">0 coins</span></div>
     <div class="card quest" id="sk-daily"></div>
     <div class="card quest side" id="sk-side"></div>
     <div class="card quest" id="sk-research"></div>
@@ -554,23 +558,23 @@
   </section>
 
   <section id="view-shop" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Shop</h1><span class="count coins" id="shop-coins" style="margin-left:auto">0 coins</span></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Shop</h1><span class="count coins" id="shop-coins" style="margin-left:auto">0 coins</span></div>
     <p class="notice" style="font-size:13px;margin:0 4px 8px">Tap a prize twice to get it. Not enough coins yet? Tap twice to make it your goal on Home.</p>
     <div class="shop" id="sk-shop"></div>
   </section>
 
   <section id="view-powerups" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Power-ups</h1><span class="count" id="sk-unl-count" style="margin-left:auto"></span></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Power-ups</h1><span class="count" id="sk-unl-count" style="margin-left:auto"></span></div>
     <div class="card" id="sk-unlocks"></div>
   </section>
 
   <section id="view-profile" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Profile</h1></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Profile</h1></div>
     <div class="card" id="pf-card"></div>
   </section>
 
   <section id="view-log" hidden>
-    <div class="vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Today</h1><span class="count" id="td-count" style="margin-left:auto"></span></div>
+    <div class="bar vhead"><button class="menu-btn" type="button" data-menu aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1>Today</h1><span class="count" id="td-count" style="margin-left:auto"></span></div>
     <div class="tbar" aria-hidden="true"><i id="td-bar"></i></div>
     <div id="today-list"></div>
     <div class="sect"><h2>Did something else?</h2></div>
@@ -5275,6 +5279,8 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     if (which === 'more' && !moreLoaded) { moreLoaded = true; loadMore(); }
     if (which === 'week' && !weekLoaded) { weekLoaded = true; S.readWeek(L.todayNY()).then(renderWeek); }
   }
+  // A thin line under the bar once the page has moved
+  window.addEventListener('scroll', function () { document.body.classList.toggle('scrolled', window.scrollY > 4); }, { passive: true });
   // ☰ menu
   function openMenu() { $('drawer').hidden = false; var f = document.querySelector('#drawer .mi'); if (f) f.focus(); }
   function closeMenu() { var d = $('drawer'); if (d) d.hidden = true; }
