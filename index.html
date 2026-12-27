@@ -325,12 +325,12 @@
   .rcb { all:unset; cursor:pointer; position:relative; display:grid; place-items:center; width:44px; height:44px; margin-left:auto; margin-right:6px; border-radius:14px; background:#1A2A21; border:1px solid color-mix(in srgb,#F2B705 50%,var(--line)); }
   .rcb svg { width:26px; height:26px; } .rcb .rcbub { position:absolute; top:-7px; right:-7px; min-width:20px; height:20px; font-size:12px; padding:0 5px; }
   .rcb:focus-visible { outline:3px solid var(--accent); outline-offset:2px; } .rcb:active { transform:scale(.94); }
-  .rcx { --W:100vw; --H:100vh; position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)); background:radial-gradient(110% 80% at 50% 45%,#1F3A26,#050A07 72%); overflow:hidden; }
+  .rcx { --W:100vw; --H:100vh; position:fixed; inset:0; z-index:50; display:flex; flex-direction:column; padding:max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom)); background:radial-gradient(110% 80% at 50% 45%,#1F3A26,#050A07 72%); overflow-x:hidden; overflow-y:auto; }
   .rcx-h { display:flex; align-items:center; gap:10px; } .rcx-h div { flex:1; }
   .rcx-h small { display:block; font:700 11px Inter,sans-serif; letter-spacing:.14em; color:#F2B705; text-transform:uppercase; } .rcx-h b { font:700 20px "Space Grotesk",sans-serif; }
   .rcx-h button { all:unset; cursor:pointer; padding:10px 14px; min-height:24px; border-radius:999px; border:1px solid var(--line); font-size:14px; color:var(--muted); }
-  .rcx-row { flex:1; display:flex; justify-content:center; align-items:center; gap:12px; perspective:1100px; min-height:0; }
-  .rcc { all:unset; box-sizing:border-box; cursor:pointer; position:relative; flex:none; height:min(calc(var(--H) * .46), calc((var(--W) - 60px) / 3 * 1.48)); aspect-ratio:5 / 7.4; transition:transform .38s cubic-bezier(.34,1.56,.64,1), filter .3s, opacity .3s; }
+  .rcx-row { flex:1; display:flex; justify-content:center; align-items:center; gap:10px; padding:18px 0 10px; perspective:1100px; min-height:0; }
+  .rcc { all:unset; box-sizing:border-box; cursor:pointer; position:relative; flex:none; height:min(calc(var(--H) * .42), calc((min(var(--W), 560px) - 56px) / 3 * 1.6)); aspect-ratio:5 / 8; transition:transform .38s cubic-bezier(.34,1.56,.64,1), filter .3s, opacity .3s; }
   .rcc:focus-visible { outline:3px solid #F2B705; outline-offset:4px; border-radius:16px; }
   .rcc .in { position:absolute; inset:0; transform-style:preserve-3d; transform:rotateY(180deg); }
   .rcc .fc { position:absolute; inset:0; border-radius:14px; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden; box-shadow:0 14px 34px rgba(0,0,0,.55); }
@@ -340,21 +340,19 @@
   .rcc .ft { display:flex; flex-direction:column; padding:9px 9px 10px; border:2px solid #F2B705; background:linear-gradient(165deg,#2C4A33,#14241A 62%); }
   .rcc.test .ft { border-color:#B9C4CC; background:linear-gradient(165deg,#3A4650,#161D22 62%); }
   .rcc .ar { font:800 clamp(9px,2.6vw,12px) Inter,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#F2B705; } .rcc.test .ar { color:#DCE4EA; }
-  .rcc .tt { margin-top:auto; font:700 clamp(12px,3.6vw,17px)/1.18 "Space Grotesk",sans-serif; color:var(--ink); display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
-  .rcc .cn { margin-top:8px; align-self:flex-start; padding:2px 8px; border-radius:999px; background:#F2B705; color:#0D1712; font:800 clamp(10px,2.8vw,13px) "Space Grotesk",sans-serif; }
+  .rcc .tt { margin-top:8px; font:700 clamp(11px,3.3vw,16px)/1.2 "Space Grotesk",sans-serif; color:var(--ink); display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; }
+  .rcc .cn { margin-top:auto; align-self:flex-start; padding:2px 8px; border-radius:999px; background:#F2B705; color:#0D1712; font:800 clamp(10px,2.8vw,13px) "Space Grotesk",sans-serif; }
   .rcc .ft::after { content:""; position:absolute; inset:-40%; background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%); transform:translateX(-70%); }
   .rcc.shine .ft::after { animation:rcshine .9s ease-out both; }
   @keyframes rcshine { to { transform:translateX(70%); } }
-  .rcx.has-sel .rcc:not(.sel) { transform:scale(.86); filter:brightness(.42) saturate(.6); }
-  .rcx.has-sel .rcc.sel { transform:scale(1.16) translateY(-6px); z-index:2; } .rcc.sel .fc { box-shadow:0 0 0 3px #F2B705, 0 0 34px rgba(242,183,5,.55), 0 18px 40px rgba(0,0,0,.6); }
+  .rcx.has-sel .rcc:not(.sel) { transform:scale(.92); filter:brightness(.42) saturate(.6); }
+  .rcx.has-sel .rcc.sel { transform:translateY(-12px); z-index:2; } .rcc.sel .fc { box-shadow:0 0 0 3px #F2B705, 0 0 34px rgba(242,183,5,.55), 0 18px 40px rgba(0,0,0,.6); }
   .rcx-d { text-align:center; } .rcx-d p { margin:3px auto; max-width:520px; font-size:14px; } .rcx-d .notice { font-size:12.5px; } .rcx-d .g { color:var(--accent); font-weight:600; }
   .rcx-d .row { justify-content:center; margin-top:6px; } .rcx-d button { min-height:46px; padding:0 18px; border-radius:999px; font:700 15px Inter,sans-serif; cursor:pointer; }
-  .rcx-d .yes { background:#F2B705; color:#0D1712; border:0; } .rcx-d .no { background:transparent; color:var(--ink); border:1px solid var(--line); }
-  /* Full screen sideways (the athlete): a phone held upright gets the picker turned to landscape; turn the phone to read it. */
-  @media (orientation: portrait) { .rcx { --W:100vh; --H:100vw; inset:auto; top:0; left:0; width:100vh; height:100vw; transform-origin:top left; transform:rotate(90deg) translateY(-100%);
-    padding:12px max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom)); } }
-  @supports (height:100dvh) { @media (orientation: landscape) { .rcx { --H:100dvh; } } @media (orientation: portrait) { .rcx { --W:100dvh; width:100dvh; } } }
-  .rcx-d { min-height:92px; }
+  .rcx-d .yes { background:#F2B705; color:#0D1712; border:0; } .rcx-d .buy { min-height:52px; padding:0 22px; font-size:16px; box-shadow:0 6px 20px rgba(242,183,5,.35); } .rcx-d .buy i { font-style:normal; margin-left:8px; padding:2px 8px; border-radius:999px; background:#0D1712; color:#F2B705; font-size:13px; }
+  .rcx-d .dt { margin:0 auto 6px; max-width:520px; text-align:left; padding:10px 12px; border-radius:14px; background:#13221A; border:1px solid var(--line); } .rcx-d .dt b { display:block; font:700 15px "Space Grotesk",sans-serif; margin-bottom:2px; } .rcx-d .no { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  /* Upright (the athlete, Dec 27): no sideways turn. The details sit in their own space under the cards, so a picked card never covers text. */
+  .rcx-d { min-height:168px; }
   @media (prefers-reduced-motion: reduce) { .rcbub, .rcc.shine .ft::after { animation:none; } .rcc { transition:none; } }
   [hidden] { display:none !important; }
   /* Match-day beast mode (the athlete, Dec 17): purple, not red (red = readiness warning). Only on the match day itself. */
@@ -5107,7 +5105,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       b.setAttribute('aria-label', (o.Area || '') + (test ? ' test' : '') + ': ' + (o.Title || o.Id));
       var inn = el('span', 'in'), ft = el('span', 'fc ft'), bk = el('span', 'fc bk');
       ft.appendChild(el('span', 'ar', (o.Area || 'research') + (test ? ' · test' : '')));
-      ft.appendChild(el('span', 'tt', o.Title || o.Id));
+      ft.appendChild(el('span', 'tt', o.What || o.Title || o.Id));   // the nightly Title repeats the area, so the card shows what it is
       ft.appendChild(el('span', 'cn', '+' + Rw.COINS.research));
       bk.appendChild(el('span', '', '?')); inn.appendChild(ft); inn.appendChild(bk); b.appendChild(inn);
       b.addEventListener('click', function () { rcTap(i); });
@@ -5135,24 +5133,25 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   }
   function rcTap(i) {
     if (!rcState || rcState.busy || rcState.done) return;
-    if (rcState.sel === i) return rcChoose();          // second tap on the enlarged card = choose it
+    if (rcState.sel === i) return;                     // a tap only shows details; the Get button confirms (the athlete, Dec 27)
     rcState.sel = i; $('rcx').classList.add('has-sel');
     Array.prototype.forEach.call($('rcx-row').children, function (c, k) { c.classList.toggle('sel', k === i); c.setAttribute('aria-pressed', String(k === i)); });
     rcDetail();
   }
   function rcDetail(err) {
     var d = $('rcx-d'); d.textContent = ''; if (!rcState) return;
-    if (rcState.sel < 0) { d.appendChild(el('p', 'notice', 'Tap a card to look at it. You pick one a day (+' + Rw.COINS.research + ' coins). Your clone researches it tonight.')); return; }
+    if (rcState.sel < 0) { d.appendChild(el('p', 'notice', 'Tap a card to see what it is. Then tap Get to pick it. One a day (+' + Rw.COINS.research + ' coins). Your clone researches it tonight.')); return; }
     var o = rcState.cs.options[rcState.sel];
-    if (o.What && o.What !== o.Title) d.appendChild(el('p', '', o.What));
-    if (o.Gain) d.appendChild(el('p', 'g', 'Gain: ' + o.Gain));
-    var r = el('div', 'row'), yes = el('button', 'yes', 'Choose this card (+' + Rw.COINS.research + ')'), no = el('button', 'no', 'Not this one');
-    yes.type = 'button'; no.type = 'button';
+    var dt = el('div', 'dt'); dt.appendChild(el('b', '', o.Title || o.Area || o.Id));
+    if (o.What) dt.appendChild(el('p', '', o.What));
+    if (o.Gain) dt.appendChild(el('p', 'g', 'Gain: ' + o.Gain));
+    d.appendChild(dt);
+    var r = el('div', 'row'), yes = el('button', 'yes buy', 'Get this card'), no = el('button', 'no', 'Back');
+    yes.appendChild(el('i', '', '+' + Rw.COINS.research)); yes.type = 'button'; no.type = 'button';
     yes.addEventListener('click', rcChoose);
     no.addEventListener('click', function () { rcState.sel = -1; $('rcx').classList.remove('has-sel'); Array.prototype.forEach.call($('rcx-row').children, function (c) { c.classList.remove('sel'); c.removeAttribute('aria-pressed'); }); rcDetail(); });
     r.appendChild(yes); r.appendChild(no); d.appendChild(r);
-    d.appendChild(el('p', 'notice', err || 'Or tap the big card again to choose it.'));
-    if (err) d.lastChild.style.color = 'var(--red)';
+    if (err) { d.appendChild(el('p', 'notice', err)); d.lastChild.style.color = 'var(--red)'; }
   }
   function rcChoose() {
     if (!rcState || rcState.busy || rcState.sel < 0) return;
@@ -5168,7 +5167,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       var cards = $('rcx-row').children;
       Array.prototype.forEach.call(cards, function (c, k) { if (k !== rcState.sel) anim(c, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.7) translateY(40px)' }], { duration: 320, easing: EASE, fill: 'forwards' }); });
       var pc = cards[rcState.sel], rw = $('rcx-row'), dx = Math.round(rw.offsetLeft + rw.offsetWidth / 2 - (pc.offsetLeft + pc.offsetWidth / 2));   // slide the picked card to the middle
-      anim(pc, [{ transform: 'translateX(0) scale(1.16) translateY(-6px)' }, { transform: 'translateX(' + dx * .7 + 'px) scale(1.24) translateY(-10px)', offset: .5 }, { transform: 'translateX(' + dx + 'px) scale(1.16) translateY(-6px)' }], { duration: 620, easing: EASE, fill: 'forwards' });
+      anim(pc, [{ transform: 'translateX(0) translateY(-12px)' }, { transform: 'translateX(' + dx + 'px) translateY(-12px)' }], { duration: 520, easing: EASE, fill: 'forwards' });
       $('rcx-t').textContent = 'Picked';
       var d = $('rcx-d'); d.textContent = '';
       $('rcx-later').hidden = true;
