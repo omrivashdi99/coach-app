@@ -716,7 +716,8 @@
   // are left empty on purpose: the backend owns them.
   var LOG_COLUMNS = ['Date', 'SleepHours', 'SleepQuality', 'RPE', 'WorkHours', 'Soreness', 'BallConfidence', 'WorkoutCategory', 'SessionDetails'];
   var SLEEP_QUALITY = ['Good', 'Fair', 'Poor'];
-  var TIME_ZONE = 'America/New_York';
+  // The phone's own clock (on a trip the phone changes zone by itself). Tests in Node: New York.
+  var TIME_ZONE = (root && root.document && Intl.DateTimeFormat().resolvedOptions().timeZone) || 'America/New_York';
 
   function str(v) { return v === undefined || v === null ? '' : String(v).trim(); }
 
@@ -803,7 +804,7 @@
     return h * 60 + min;
   }
 
-  // Today's date in New York as YYYY-MM-DD.
+  // Today's date on this phone (New York in tests) as YYYY-MM-DD.
   function todayNY(date) {
     var d = date || new Date();
     var parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -1030,7 +1031,8 @@
     ((vm && vm.timeline) || []).forEach(function (it) {
       if (it.section !== 'SESSION') return;
       var t = (it.title + ' ' + it.details).toLowerCase(), cat = null;
-      if (/retest|12-min|cooper/.test(t)) cat = 'Retest - Cooper 12 min';
+      if (/^skill tests/i.test(it.title)) cat = 'Skill test';
+      else if (/retest|12-min|cooper/.test(t)) cat = 'Retest - Cooper 12 min';
       else if (/interval/.test(t)) cat = 'Intervals';
       else if (/tempo/.test(t)) cat = 'Tempo run';
       else if (/recovery|mobility/.test(t)) cat = 'Recovery';
@@ -1099,7 +1101,7 @@
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
     lateAdvice: lateAdvice, sessionKind: sessionKind, drillMins: drillMins, drillDose: drillDose,
     plannedToLog: plannedToLog,
-    parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
+    parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY, TIME_ZONE: TIME_ZONE,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, homeAlerts: homeAlerts, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
     morningLog: morningLog, sessionLog: sessionLog, plannedSessions: plannedSessions,
@@ -1435,7 +1437,7 @@
   'use strict';
   var KEY = 'coach.google', TOK = 'coach.token';
   var SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/calendar.readonly';
-  var TZ = 'America/New_York';
+  var TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York';   // the phone's own clock
   var ls = root.localStorage;
   function get(k) { try { return JSON.parse(ls.getItem(k) || 'null'); } catch (e) { return null; } }
   function put(k, v) { ls.setItem(k, JSON.stringify(v)); }
@@ -1564,7 +1566,8 @@
 // are merged so no minute counts twice. The night is filed under the date he woke up (CLAUDE.md: sleep under wake date):
 // samples that END between 12:00 the day before and 14:00 on the wake date, New York time.
 'use strict';
-const TZ = 'America/New_York';
+let TZ = 'America/New_York';   // changed only by setZone (travel dates in the runner, the phone's own zone in the app)
+function setZone(z) { if (z) TZ = z; }
 const ASLEEP_RE = /\b(core|deep|rem|asleep)\b/i;
 const NOT_ASLEEP_RE = /\b(awake|in ?bed)\b/i;
 
@@ -1627,10 +1630,11 @@ function mergeWatchIntoToday(todayRows, watch, wakeYmd) {
   return { rows: [row].concat(todayRows || []), note: 'Sleep ' + watch.sleepHours + ' h from your Apple Watch.' };
 }
 
-module.exports = { sleepHours, watchForDate, mergeWatchIntoToday, firstNumber };
+module.exports = { setZone, sleepHours, watchForDate, mergeWatchIntoToday, firstNumber };
 
 window.CoachWatch = module.exports; })();
 </script>
+<script>window.CoachWatch && window.CoachWatch.setZone(window.CoachLogic.TIME_ZONE);</script>
 <script>
 // Pure logic for the extra screens (timer, progress, streak, drills, "why this?"). No DOM, no network, no AI.
 // Every number shown comes from the athlete's sheet, the Today_Plan written by the tested backend, or research/library.csv.
@@ -3428,7 +3432,8 @@ window.CoachSkills = module.exports; })();
     // 4. Runs and warm-ups, as planned
     var d2 = [];
     (vm.timeline || []).forEach(function (it) {
-      if (it.section === 'SESSION' && /^stamina/i.test(str(it.title))) d2.push({ id: 'run', text: 'Finish the whole run, at the planned pace', auto: (o.cats || []).some(function (x) { return /interval|tempo|cooper/i.test(x); }) });
+      if (it.section === 'SESSION' && /^skill tests/i.test(str(it.title))) a.push({ id: 'tests', text: 'Do every test on the list and log the results', auto: (o.cats || []).some(function (x) { return /skill test/i.test(x); }) });
+      else if (it.section === 'SESSION' && /^stamina/i.test(str(it.title))) d2.push({ id: 'run', text: 'Finish the whole run, at the planned pace', auto: (o.cats || []).some(function (x) { return /interval|tempo|cooper/i.test(x); }) });
       else if (it.section === 'PREVENTION') d2.push({ id: 'prep-' + slug(it.title), text: 'Finish every drill in "' + it.title + '"', auto: false });
       else if (it.section === 'SESSION' && /recovery|mobility/i.test(it.title)) d2.push({ id: 'recovery', text: 'Finish the whole recovery session', auto: (o.cats || []).some(function (x) { return /recovery/i.test(x); }) });
     });
@@ -3545,7 +3550,7 @@ window.CoachSkills = module.exports; })();
     [/plank/i, 'plank', ['Elbows under your shoulders.', 'Straight line from head to heels.', 'Squeeze your glutes and keep breathing.']],
     [/row/i, 'row', ['One hand and knee on a bench, back flat.', 'Pull the dumbbell to your hip, elbow close.', 'Lower it slowly.']],
     [/balance/i, 'balance', ['Stand on one leg, knee slightly bent.', 'Keep your hips level and look ahead.', 'Switch legs.']],
-    [/11\+|running|run\b|jog/i, 'run', []]
+    [/11\+|running|run\b|jog|sprint|agility course/i, 'run', []]
   ];
   function lift(name) { for (var i = 0; i < LIFT.length; i++) if (LIFT[i][0].test(String(name || ''))) return { fig: LIFT[i][1], steps: LIFT[i][2] }; return { fig: 'any', steps: [] }; }
   // All markup here is fixed text from this file: never pass sheet text in.
@@ -3841,7 +3846,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     var m = String(t || '').match(/^(\d{1,2}:\d{2})\s*([AP]M)?(?:\s*-\s*(\d{1,2}:\d{2})\s*([AP]M))?/i);
     if (!m) return null; return m[3] ? minsOf(m[3], m[4]) : minsOf(m[1], m[2] || 'AM');
   }
-  function nowMinsNY() { var p = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour12: false }).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
+  function nowMinsNY() { var p = new Date().toLocaleTimeString('en-GB', { timeZone: L.TIME_ZONE, hour12: false }).split(':'); return Number(p[0]) * 60 + Number(p[1]); }
   var CHEV = function () { var sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('width', '16'); sv.setAttribute('height', '16'); sv.setAttribute('class', 'chev'); sv.setAttribute('aria-hidden', 'true');
     var pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', 'M9 6l6 6-6 6'); pa.setAttribute('fill', 'none'); pa.setAttribute('stroke', 'currentColor'); pa.setAttribute('stroke-width', '2.2'); pa.setAttribute('stroke-linecap', 'round'); sv.appendChild(pa); return sv; };
   function shortDate(ymd) { var d = new Date(ymd + 'T12:00:00Z'); return isNaN(d) ? ymd : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
@@ -3937,7 +3942,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   function kidRow(c, isBall) {
     var id = c.source, lib = isBall ? libOf(id) : null, dose = L.drillDose(c.details);
     var w = el('div', 'kid'), b = el('button'); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
-    b.appendChild(isBall ? Art.drillPic(id, 46) : Art.liftPic(c.title, 42));
+    b.appendChild(isBall || /^(first touch|passes|shoulder checks|headers|finishing)/i.test(c.title) ? Art.drillPic(id, 46) : Art.liftPic(c.title, 42));
     var t = el('span'); t.appendChild(el('b', '', isBall ? Art.drill(id, c.title).name : c.title.replace(/,.*$/, '')));
     t.appendChild(el('small', '', isBall ? drillDoseText(id, dose) : dose.replace(/\s*\(.*$/, ''))); b.appendChild(t); b.appendChild(CHEV()); w.appendChild(b);
     var m = el('div'); m.hidden = true; w.appendChild(m);
@@ -4150,7 +4155,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   var words = function (pairs) { var m = {}; pairs.forEach(function (p) { m[p[0]] = p[1]; }); return function (v) { return m[v]; }; };
   choiceBox('rpe', L.EFFORT_WORDS.map(function (p) { return p[0]; }), words(L.EFFORT_WORDS));
   choiceBox('ballConfidence', L.BALL_WORDS.map(function (p) { return p[0]; }), words(L.BALL_WORDS));
-  $('log-date').textContent = 'Each save adds one row to Daily Report for ' + L.todayNY() + ' (New York).';
+  $('log-date').textContent = 'Each save adds one row to Daily Report for ' + L.todayNY() + '.';
 
   var lastVm = null;
   function showPlanned(vm) {
@@ -5235,7 +5240,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     $('beast-ko').textContent = 'Kickoff: checking your calendar...';
     S.readWeek(vm.meta.date).then(function (res) {
       var m = (res.events || []).filter(function (e) { return /^\[MATCH\]/i.test(e.summary || '') && String((e.start && (e.start.dateTime || e.start.date)) || '').slice(0, 10) === vm.meta.date; })[0];
-      var t = m && m.start && m.start.dateTime ? new Date(m.start.dateTime).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }) : '';
+      var t = m && m.start && m.start.dateTime ? new Date(m.start.dateTime).toLocaleTimeString('en-US', { timeZone: L.TIME_ZONE, hour: 'numeric', minute: '2-digit' }) : '';
       if (t && t !== kickoffTime) { kickoffTime = t; paintDay(); }
       $('beast-ko').textContent = m ? 'Kickoff ' + (t || 'today') + ' \u00b7 ' + String(m.summary).replace(/^\[MATCH\]\s*/i, '') : (res.mode === 'live' ? 'No [MATCH] event found in your calendar for today.' : 'Kickoff time is in your calendar.');
     });
