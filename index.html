@@ -2298,8 +2298,11 @@ window.CoachWeekly = module.exports; })();
     }
     return out;
   }
+  // Overall stays hidden until 9 skills are tested (the athlete, Dec 27): two skills can't describe a whole player.
+  var OVR_MIN_SKILLS = 9;
   function ovr(attrRatings) {
     var s = 0, w = 0;
+    if (ATTRIBUTES.filter(function (a) { return attrRatings[a.id]; }).length < OVR_MIN_SKILLS) return null;
     ATTRIBUTES.forEach(function (a) { var r = attrRatings[a.id]; if (r) { s += r.rating * a.weight; w += a.weight; } });
     return w ? Math.round(s / w) : null;
   }
@@ -2496,7 +2499,7 @@ window.CoachWeekly = module.exports; })();
     XP_FULL: XP_FULL, XP_FULL_IN_SEASON: XP_FULL_IN_SEASON, XP_DAY_CAP: XP_DAY_CAP, XP_SET: XP_SET, XP_EXERCISE: XP_EXERCISE, effortFactor: effortFactor, setPoints: setPoints, xpGains: xpGains, sessionGains: sessionGains, DRILL_SKILLS: DRILL_SKILLS, drillSkills: drillSkills, ballShares: ballShares, setTests: setTests, liftTest: liftTest, isDrillName: isDrillName, HEADERS_WEEK_CAP: HEADERS_WEEK_CAP, COACH_AREAS: COACH_AREAS, ACHIEVEMENTS: ACHIEVEMENTS,
     e1rm: e1rm, parseTests: parseTests, formatTests: formatTests, targetFor: targetFor, rateValue: rateValue, markerFor: markerFor, testRatings: testRatings,
     xp: xp, parseCard: parseCard, formatCard: formatCard, matchRating: matchRating, rankFor: rankFor, matches: matches, streak: streak, bestStreak: bestStreak, streakWarning: streakWarning, weekCard: weekCard, testDue: testDue,
-    attributeRatings: attributeRatings, ovr: ovr, coachLevel: coachLevel, coachBrain: coachBrain, profile: profile, earnedDates: earnedDates, homeBadges: homeBadges, normDate: normDate, addDays: addDays };
+    attributeRatings: attributeRatings, ovr: ovr, OVR_MIN_SKILLS: OVR_MIN_SKILLS, coachLevel: coachLevel, coachBrain: coachBrain, profile: profile, earnedDates: earnedDates, homeBadges: homeBadges, normDate: normDate, addDays: addDays };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachSkills = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -3235,12 +3238,14 @@ window.CoachSkills = module.exports; })();
 
   // ---- Today's quests ----
   // Match goals: coach ideas, not from a study (shown that way). Each is a plan he can prepare BEFORE the game (the athlete, Dec 27).
-  // The first and last are the two he liked; the middle one changes every match.
+  // The first and last are the two he liked; the middle one changes every match. His team's coach wants him more dangerous and
+  // more dominant (the athlete, Dec 27), so every middle goal is one of those two.
   var MATCH_PREP = [
     "In the first 10 minutes, find your defender's weaker side, then attack it",
-    'Pick 2 moves before the game and use each one at least once',
-    'Look over your shoulder before every pass comes to you',
-    'Pick your spot in the goal before you shoot'
+    'Be dangerous: get at least 3 shots or crosses off in the final third',
+    'Be dominant: win your first duel, so your defender backs off you all game',
+    'Pick 2 moves before the game and use each one to get past your defender',
+    'Be dominant: when you lose the ball, chase it back right away, every time'
   ];
   var MATCH_1V1 = 3, MATCH_RUNS = 5;
   function matchGoals(vm, o) {
@@ -4236,7 +4241,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         var wt = el('div', 'tiles'); wbox.appendChild(wt);
         tile(wt, String(rv.next_week_focus || '-'), 'this week\'s goal', true);
         var Rw4 = window.CoachRewards, wc = K.weekCard(rows, sun, { shieldDates: Rw4 ? Rw4.unlocks(rows, [], sun, 0).shieldDates : [] });
-        tile(wt, wc.ovr === null ? '-' : wc.ovr + (wc.ovrDelta ? ' (' + (wc.ovrDelta > 0 ? '+' : '') + wc.ovrDelta + ')' : ''), wc.changed.length ? 'OVR \u00b7 ' + wc.changed.map(function (c) { return c.name + ' ' + (c.from === null ? 'new' : c.from) + '\u2192' + c.to; }).join(', ') : 'OVR (no test this week)', true);
+        tile(wt, wc.ovr === null ? '-' : wc.ovr + (wc.ovrDelta ? ' (' + (wc.ovrDelta > 0 ? '+' : '') + wc.ovrDelta + ')' : ''), wc.changed.length ? (wc.ovr === null ? 'tests \u00b7 ' : 'OVR \u00b7 ') + wc.changed.map(function (c) { return c.name + ' ' + (c.from === null ? 'new' : c.from) + '\u2192' + c.to; }).join(', ') : wc.ovr === null ? 'overall: hidden until ' + K.OVR_MIN_SKILLS + ' skills are tested' : 'OVR (no test this week)', true);
         tile(wt, wc.biggest ? String(wc.biggest.load) : '-', wc.biggest ? 'biggest session: ' + wc.biggest.category + ', ' + wc.biggest.date.slice(5) : 'biggest session: none logged');
         tile(wt, rv.load && rv.load.total !== undefined && rv.load.total !== null ? String(rv.load.total) : '-', 'total load' + (rv.load && rv.load.week_over_week_pct !== null && rv.load.week_over_week_pct !== undefined ? ' (' + (rv.load.week_over_week_pct >= 0 ? '+' : '') + rv.load.week_over_week_pct + '% vs last week)' : ''));
         tile(wt, rv.sleep.average_hours !== null ? rv.sleep.average_hours + ' h' : '-', 'sleep average' + (rv.sleep.average_hours !== null ? ', ' + rv.sleep.short_nights + ' short nights' : ''));
@@ -4341,7 +4346,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         S.readSets().then(function (sres) {
         var sh = Rw.unlocks(rows, g.rows, today, 0).shieldDates, prof = K.profile(rows, profOpts(today, sh, Rw.filmDates(g.rows, today), live ? sres.rows : [], g.rows));
         renderSkills(prof, live);
-        skState = { center: [], rows: rows, live: live, today: today, game: g.rows, note: g.notice, rank: prof.match.rank, ovr: prof.ovr, ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
+        skState = { center: [], rows: rows, live: live, today: today, game: g.rows, note: g.notice, rank: prof.match.rank, ovr: prof.ovr, tested: tested(prof), ach: prof.achievements.filter(function (a) { return a.unlocked; }).length };
         S.readCenter().then(function (c) { if (skState) { skState.center = c.rows || []; skState.centerNote = c.mode === 'error' ? c.notice : ''; renderQuests(); } });
         renderQuests();
         });
@@ -4502,7 +4507,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     var pf = $('pf-card'); pf.textContent = '';
     var pv = el('div', 'pcard' + (u.cards.inForm ? ' inform' : lk.skin ? ' ' + lk.skin.id : '')); pv.style.cursor = 'default';
     var pa = el('span', 'h-ovr'), pim = document.createElement('img'); pim.className = 'photo'; pim.alt = ''; var ph0 = photo(); pim.hidden = !ph0; if (ph0) pim.src = ph0;
-    pa.appendChild(pim); pa.appendChild(el('b', '', st.ovr === null || st.ovr === undefined ? '-' : String(st.ovr))); pa.appendChild(el('small', '', u.cards.inForm ? 'IN-FORM' : 'OVR')); pv.appendChild(pa);
+    pa.appendChild(pim); pa.appendChild(el('b', '', st.ovr === null || st.ovr === undefined ? (st.tested || 0) + '/' + K.OVR_MIN_SKILLS : String(st.ovr))); pa.appendChild(el('small', '', u.cards.inForm ? 'IN-FORM' : st.ovr === null || st.ovr === undefined ? 'TESTED' : 'OVR')); pv.appendChild(pa);
     var pr2 = el('span', 'h-rank'); pr2.appendChild(el('b', '', st.rank || 'Unranked')); pr2.appendChild(el('small', '', u.cards.inForm ? 'In-Form' : 'Player card')); pv.appendChild(pr2);
     pv.appendChild(el('span', 'h-side', ''));
     var pft = el('span', 'h-foot'); pft.appendChild(el('span', '', lk.title ? lk.title.name : 'No title yet')); pft.appendChild(el('span', '', lk.skin ? lk.skin.name : 'Standard card')); pv.appendChild(pft);
@@ -4548,14 +4553,16 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       sh.appendChild(b);
     });
   }
+  function tested(p) { return p.attributes.filter(function (a) { return a.rating !== null; }).length; }
   function shield(color) { $('sk-badge').setAttribute('fill', color); }
   function renderSkills(p, live) {
     // OVR: count up + glow when it rose since you last looked
     var o = $('sk-ovr'), lastOvr = live ? seen('ovr') : undefined;
-    if (p.ovr === null) o.textContent = '-';
+    if (p.ovr === null) o.textContent = tested(p) + '/' + K.OVR_MIN_SKILLS;
     else if (typeof lastOvr === 'number' && p.ovr > lastOvr) { countUp(o, lastOvr, p.ovr, 900); o.classList.remove('glow'); void o.offsetWidth; o.classList.add('glow'); }
     else countUp(o, 0, p.ovr, 700);
     if (live && p.ovr !== null) seen('ovr', p.ovr);
+    o.nextElementSibling.textContent = p.ovr === null ? 'TESTED' : 'OVR';
     // Rank: progress line under the badge fills, then the badge pops on a rank-up
     var m = p.match, nm = $('sk-rank-name'), line = $('sk-rank-line');
     nm.textContent = m.rank; shield(RANK_COLOR[m.rank] || '#55655B');
@@ -4894,8 +4901,9 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
 
   function renderHome(p, rows, game, today, live, gameNote) {
     $('home').hidden = false;
-    var o = $('h-ovr'), was = live ? seen('home.ovr') : undefined;
-    if (p.ovr === null) o.textContent = '-'; else { countUp(o, typeof was === 'number' ? was : 0, p.ovr, 800); if (typeof was === 'number' && p.ovr > was) { o.classList.remove('glow'); void o.offsetWidth; o.classList.add('glow'); } if (live) seen('home.ovr', p.ovr); }
+    // Overall is hidden until enough skills are tested: the card counts them instead.
+    var o = $('h-ovr'), was = live ? seen('home.ovr') : undefined, nT = tested(p);
+    if (p.ovr === null) o.textContent = nT + '/' + K.OVR_MIN_SKILLS; else { countUp(o, typeof was === 'number' ? was : 0, p.ovr, 800); if (typeof was === 'number' && p.ovr > was) { o.classList.remove('glow'); void o.offsetWidth; o.classList.add('glow'); } if (live) seen('home.ovr', p.ovr); }
     var m = p.match; $('h-rank').textContent = m.rank; $('h-badge').setAttribute('fill', RANK_COLOR[m.rank] || '#55655B');
     $('h-rnote').textContent = m.rank === 'Unranked' ? (m.placementLeft ? m.placementLeft + ' placement left' : 'Log 3 matches') : (m.next ? 'next: ' + m.next : 'Top rank');
     anim($('h-rline'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + (m.progress === null ? 0 : m.progress) + ')' }], { duration: 900, delay: 200, easing: EASE, fill: 'forwards' });
@@ -4911,9 +4919,9 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       anim($('h-goal-bar'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + go.pct + ')' }], { duration: 900, delay: 250, easing: SPRING, fill: 'forwards' });
     } else { $('h-goal-n').textContent = 'Pick a prize to save for'; $('h-goal-c').textContent = ''; $('h-goal-note').textContent = 'Tap, then tap a prize in the shop twice to pin it.'; $('h-goal-bar').style.transform = 'scaleX(0)'; }
     var u = Rw2 ? Rw2.unlocks(rows, game, today, p.achievements.filter(function (a) { return a.unlocked; }).length) : null, lk = u ? looks(u) : {};
-    $('h-title').textContent = lk.title ? lk.title.name : (p.ovr === null ? 'Log a Skill test to get your OVR' : p.attributes.filter(function (a) { return a.rating !== null; }).length + ' of ' + p.attributes.length + ' skills tested');
+    $('h-title').textContent = lk.title ? lk.title.name : (p.ovr === null ? 'Test ' + (K.OVR_MIN_SKILLS - nT) + ' more skill' + (K.OVR_MIN_SKILLS - nT === 1 ? '' : 's') + ' to see your overall' : nT + ' of ' + p.attributes.length + ' skills tested');
     var inf = u && u.cards.inForm; $('h-card').className = 'pcard' + (inf ? ' inform' : lk.skin ? ' ' + lk.skin.id : '');
-    $('h-ovr-l').textContent = inf ? 'IN-FORM' : 'OVR';
+    $('h-ovr-l').textContent = inf ? 'IN-FORM' : p.ovr === null ? 'TESTED' : 'OVR';
     $('h-goal').onclick = function () { show('shop'); };
     $('h-quests').onclick = function (e) { if (!e.target.closest('.goalrow')) show('quests'); };
     var ph = photo(); $('h-photo').hidden = !ph; if (ph) $('h-photo').src = ph;
