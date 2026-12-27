@@ -428,8 +428,8 @@
   .kid .art, .liftc .art { width:52px; height:52px; border-radius:12px; background:#0F1C15; }
   .steps { margin:2px 0 8px; padding:0 0 0 22px; font-size:14.5px; line-height:1.4; } .steps li { margin:5px 0; padding-left:2px; }
   .cntbox { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; padding:10px 12px; border-radius:12px; background:#0F1C15; margin:6px 0 8px; font-size:14px; } .cntbox input { width:100%; box-sizing:border-box; } .cntbox label { margin:0 0 4px; font-size:13.5px; }
-  .goalrow { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:30px 1fr; gap:8px; align-items:center; min-height:46px; padding:5px 0; border-top:1px solid var(--line); font-size:15px; line-height:1.3; }
-  .goalrow:first-child { border-top:0; } .goalrow.done span:last-child { color:var(--muted); }
+  .goalrow { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:30px 1fr auto; gap:8px; align-items:center; min-height:46px; padding:5px 0; border-top:1px solid var(--line); font-size:15px; line-height:1.3; }
+  .goalrow:first-child { border-top:0; } .goalrow.done span { color:var(--muted); } .goalrow .gc { color:var(--gold, #F2B705); font-size:13px; font-weight:700; }
   /* Gym lifts: separate cards, sorted (the athlete, Dec 27). Ball work: picture squares. */
   .lgrp { display:flex; align-items:center; gap:8px; margin:16px 4px 8px; font:700 14px "Space Grotesk",sans-serif; } .lgrp i { width:10px; height:10px; border-radius:50%; } .lgrp small { margin-left:auto; font:500 13px Inter,sans-serif; color:var(--muted); }
   .liftc { background:#14231B; border:1px solid var(--line); border-radius:16px; margin:0 0 12px; } .liftc > button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:52px 1fr auto 16px; gap:12px; align-items:center; padding:12px; }
@@ -2545,6 +2545,7 @@ window.CoachSkills = module.exports; })();
 //   PICK  <quest id>        research task picked (Note "reroll" when a quest reroll was used)
 //   SIDE  <side quest id>   side quest done; Note = the athlete's 1-3 line note (the proof)
 //   PRIZE <prize id>        shop item bought
+//   TICK  goal:<quest id>   one of today's 3 quests done (Note done | undone; the last one of the day counts)
 // Rules: quests never add training volume; no quests, side quests or shop on Saturday (Shabbat); coins count
 // from GAME_START only; missed quests only miss coins.
 (function (root) {
@@ -2703,6 +2704,24 @@ window.CoachSkills = module.exports; })();
     var all = qs.every(function (q) { return q.done; });
     var earned = qs.reduce(function (s, q) { return s + (q.done ? q.coins : 0); }, 0) + (all ? COINS.dailyBonus : 0);
     return { date: ymd, quests: qs, bonus: { coins: COINS.dailyBonus, done: all }, earned: earned };
+  }
+
+  // ---------------- today's 3 quests (the athlete, Dec 27: 20 per match goal, 5 per training-day quest) ----------------
+  // Done = the last "TICK goal:<id>" row of that day (goals.js; the app also writes one when the log completes a quest).
+  // Match goals pay once that day's match is logged; the others once a session is. Rest days and Saturday pay nothing.
+  var QUEST_COINS = { match: 20, training: 5 }, QUESTS_PER_DAY = 3;
+  function questWorth(goalId) { return /^match-/.test(str(goalId)) ? QUEST_COINS.match : QUEST_COINS.training; }
+  // -> { done: [ids], earned, waiting: coins that still need the match or session logged }
+  function questCoins(daily, gameLog, ymd) {
+    var out = { done: [], earned: 0, waiting: 0 }, last = {};
+    if (weekday(ymd) === 6) return out;
+    (gameLog || []).forEach(function (g) { var m = /^goal:(.+)$/.exec(str(g.Item)); if (m && str(g.Type).toUpperCase() === 'TICK' && nd(g.Date) === ymd) last[m[1]] = str(g.Note).toLowerCase() !== 'undone'; });
+    var rows = (daily || []).filter(function (r) { return nd(r.Date) === ymd; }), rest = rows.some(isRestRow);
+    var played = rows.some(function (r) { return /^match$/i.test(str(r.WorkoutCategory)); }), trained = rows.some(isTraining);
+    out.done = Object.keys(last).filter(function (id) { return last[id]; }).slice(0, QUESTS_PER_DAY);
+    if (rest) return out;
+    out.done.forEach(function (id) { out[(/^match-/.test(id) ? played : trained) ? 'earned' : 'waiting'] += questWorth(id); });
+    return out;
   }
 
   // ---------------- weekly (Sunday to Friday) ----------------
@@ -2881,6 +2900,7 @@ window.CoachSkills = module.exports; })();
     var dly = (daily || []).filter(function (r) { return nd(r.Date) >= GAME_START; });   // old logs earn nothing
     for (var d = GAME_START; d <= today; d = addDays(d, 1)) {
       var dq = dailyQuests(dly, gameLog, d); if (dq && dq.earned) { earned += dq.earned; history.push({ date: d, what: 'daily', coins: dq.earned }); }
+      var qc = questCoins(dly, gameLog, d).earned; if (qc) { earned += qc; history.push({ date: d, what: 'quest', coins: qc }); }
     }
     for (var w = weekStart(GAME_START); w <= today; w = addDays(w, 7)) {
       var wq = weeklyQuests(dly, w);
@@ -2934,7 +2954,7 @@ window.CoachSkills = module.exports; })();
   var api = { GAME_START: GAME_START, KEYPOINTS: KEYPOINTS, CHECKS: CHECKS, checkNote: checkNote, sleepTapRow: sleepTapRow, TAP_NOTE: TAP_NOTE, filmDates: filmDates, COINS: COINS, SESSION_COINS: SESSION_COINS, sessionTier: sessionTier, dayTrainingCoins: dayTrainingCoins, PRIZES: PRIZES, RANK_ORDER: RANK_ORDER, rankOk: rankOk, goal: goal, goalRow: goalRow, PRIZE_BY_ID: PRIZE_BY_ID, SIDE: SIDE, SIDE_BY_ID: SIDE_BY_ID, TIER_COINS: TIER_COINS,
     WINGERS: WINGERS, STRIKERS: STRIKERS, TITLES: TITLES, SKINS: SKINS, FLAMES: FLAMES, FRAMES: FRAMES, SIDE_PER_DAY: SIDE_PER_DAY, HARD_UNLOCK: HARD_UNLOCK, REROLL_EVERY: REROLL_EVERY,
     SLEEP_OK_HOURS: SLEEP_OK_HOURS, GAME_LOG_HEADER: ['Date', 'Type', 'Item', 'Note'],
-    dailyQuests: dailyQuests, weeklyQuests: weeklyQuests, bosses: bosses, wallet: wallet, canBuy: canBuy, pickRow: pickRow, prizeRow: prizeRow,
+    dailyQuests: dailyQuests, QUEST_COINS: QUEST_COINS, questWorth: questWorth, questCoins: questCoins, weeklyQuests: weeklyQuests, bosses: bosses, wallet: wallet, canBuy: canBuy, pickRow: pickRow, prizeRow: prizeRow,
     sideCoins: sideCoins, sideText: sideText, paidSide: paidSide, sideToday: sideToday, sideRow: sideRow, unlocks: unlocks, specialCards: specialCards, rerollRow: rerollRow };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachRewards = api;
 })(typeof self !== 'undefined' ? self : this);
@@ -3789,9 +3809,10 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   var Gl = window.CoachGoals, Art = window.CoachArt, day = { rows: [], game: [], sets: [], live: false }, openKey = '', kickoffTime = '', libAsked = false;
   function toast(t) { $('sk-game-note').textContent = ''; $('sk-game-note').textContent = t; }
   // Adds one Game_Log row, shows it at once, and takes it back if the sheet refused it.
+  function dropGame(row) { var keep = function (x) { return x !== row; }; day.game = day.game.filter(keep); if (skState) skState.game = skState.game.filter(keep); }
   function saveGame(row, msg, after) {
-    day.game = day.game.concat([row]); paintDay();
-    S.appendGame(row).then(function (res) { if (!res.ok && !res.queued) { day.game = day.game.filter(function (x) { return x !== row; }); toast('Not saved: ' + res.notice); paintDay(); } else if (msg) toast(msg); if (after) after(res.ok || res.queued); });
+    day.game = day.game.concat([row]); if (skState) skState.game = skState.game.concat([row]); paintDay(); if (day.live) paintCoins(day.rows, day.game, L.todayNY());
+    S.appendGame(row).then(function (res) { if (!res.ok && !res.queued) { dropGame(row); toast('Not saved: ' + res.notice); paintDay(); if (day.live) paintCoins(day.rows, day.game, L.todayNY()); } else if (msg) toast(msg); if (after) after(res.ok || res.queued); });
   }
   function loadLib() { if (drillState.lib || libAsked) return; libAsked = true; S.readDrills().then(function (res) { drillState.lib = res.mode === 'live' ? X.drills(res.values) : []; paintDay(); }); }
   function dayVm() { return planVm || { meta: { date: L.todayNY(), md: '', zone: '' }, timeline: [] }; }
@@ -3855,11 +3876,13 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     if (sat) { box.appendChild(el('p', 'notice', 'Shabbat: no quests today.')); return null; }
     if (!gs || !gs.length) { box.appendChild(el('p', 'notice', gs ? 'Rest day: nothing to chase today.' : 'Your quests show up with today\'s plan.')); return null; }
     gs.forEach(function (g) {
-      var b = el('button', 'goalrow' + (g.done ? ' done' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(g.done)); b.appendChild(tickSvg()); b.appendChild(el('span', '', g.text));
+      var b = el('button', 'goalrow' + (g.done ? ' done' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(g.done)); b.appendChild(tickSvg()); b.appendChild(el('span', '', g.text)); b.appendChild(el('span', 'gc', '+' + window.CoachRewards.questWorth(g.id)));
       b.addEventListener('click', function () { if (g.auto) { toast('Done: your log shows it.'); return; }
         if (/^count-/.test(g.id)) { var bt = todayTasks().filter(function (t) { return t.category === 'Ball work'; })[0]; if (bt) { openTask(bt.key); toast('Tap the drill, count one set, save the number.'); } return; } saveGame(Gl.tickRow(L.todayNY(), 'goal:' + g.id, !g.done)); }); box.appendChild(b);
     });
-    if (Gl.isMatchDay(planVm)) box.appendChild(el('p', 'src', 'Coach ideas, not from a study. Read them before the game.'));
+    var wait = day.live ? window.CoachRewards.questCoins(day.rows, day.game, L.todayNY()).waiting : 0, md = Gl.isMatchDay(planVm);
+    if (wait) box.appendChild(el('p', 'src', '+' + wait + ' coins waiting: log your ' + (md ? 'match' : 'session') + ' to get them.'));
+    else if (md) box.appendChild(el('p', 'src', 'Coach ideas, not from a study. Read them before the game.'));
     return gs;
   }
   function paintGoals() {
@@ -3867,6 +3890,14 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     $('h-qcount').textContent = 'Today\'s quests' + (gs ? ' ' + n + '/' + gs.length : ''); $('mi-quests').textContent = gs ? n + '/' + gs.length + ' today' : '';
     $('h-ring').style.strokeDashoffset = String(94.2 * (1 - (gs ? n / gs.length : 0)));
     if ($('sk-goals')) goalRows($('sk-goals'));
+    keepDone(gs);
+  }
+  // A quest the log completed is written down once (TICK), so its coins still count tomorrow, when the plan is gone.
+  var kept = {};
+  function keepDone(gs) {
+    var today = L.todayNY(); if (!day.live || !gs || planVm.stale || planVm.meta.date !== today) return; var tk = Gl.ticks(day.game, today);
+    var g = gs.filter(function (x) { return x.auto && !tk['goal:' + x.id] && !kept[today + x.id]; })[0]; if (!g) return;
+    kept[today + g.id] = true; saveGame(Gl.tickRow(today, 'goal:' + g.id, true));   // saveGame paints again, which keeps the next one
   }
 
   // ---- tap logging: no typing except the 12-min test distance ----
@@ -4819,7 +4850,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
           day = { rows: rows, game: g.rows || [], sets: live ? sres.rows || [] : [], live: live }; paintDay();
           var po = profOpts(today, sh, fd, live ? sres.rows : [], g.rows), hp = K.profile(rows, po);
           po.sideLog = (g.rows || []).filter(function (r) { return String(r.Type).toUpperCase() === 'SIDE'; }).map(function (r) { return { date: K.normDate(r.Date), id: String(r.Item) }; });
-          renderHome(hp, rows, g.rows, today, live, g.notice); renderBadges(hp, rows, po, live);
+          renderHome(hp, rows, day.game, today, live, g.notice); renderBadges(hp, rows, po, live);
         });
         // Skip rule on Home too: prevention exercises skipped in the last 7 days go first today.
         // Research center status on Home (tap = Quests). Same state as the Quests screen.
@@ -4930,6 +4961,22 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   $('rcx-later').addEventListener('click', rcClose);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('rcx').hidden) rcClose(); });
 
+  // Coins on Home (total, savings goal, today). Runs again on every quest tick, so the total moves right away.
+  var homeRank = '';
+  function paintCoins(rows, game, today, grow) {
+    var Rw2 = window.CoachRewards, w = Rw2 ? Rw2.wallet(rows, game, today) : null;
+    $('h-coins').textContent = w ? w.balance : 0; $('mi-coins').textContent = $('sk-coins').textContent = $('shop-coins').textContent = w ? w.balance + ' coins' : '';
+    // Savings goal (pinned in the shop): coins toward one prize, plus the rank lock if it has one
+    var gb = $('h-goal'), go = Rw2 && w ? Rw2.goal(w, game, today, homeRank) : null; gb.hidden = !Rw2;
+    if (go) {
+      $('h-goal-n').textContent = go.prize.name; $('h-goal-c').textContent = go.have + ' / ' + go.need;
+      $('h-goal-note').textContent = go.left > 0 ? go.left + ' coins to go' + (go.rankOk ? '' : ' · unlocks at ' + go.prize.minRank + ' rank') : (go.rankOk ? 'You can get it now in the shop' : 'Coins ready · unlocks at ' + go.prize.minRank + ' rank');
+      if (!grow) $('h-goal-bar').getAnimations().forEach(function (a) { a.cancel(); });
+      $('h-goal-bar').style.transform = 'scaleX(' + go.pct + ')';
+      if (grow) anim($('h-goal-bar'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + go.pct + ')' }], { duration: 900, delay: 250, easing: SPRING, fill: 'forwards' });
+    } else { $('h-goal-n').textContent = 'Pick a prize to save for'; $('h-goal-c').textContent = ''; $('h-goal-note').textContent = 'Tap, then tap a prize in the shop twice to pin it.'; $('h-goal-bar').style.transform = 'scaleX(0)'; }
+    var dq = Rw2 ? Rw2.dailyQuests(rows, game, today) : null; $('h-qcoins').textContent = dq ? '+' + (dq.earned + Rw2.questCoins(rows, game, today).earned) + ' today' : '';
+  }
   function renderHome(p, rows, game, today, live, gameNote) {
     $('home').hidden = false;
     // Overall is hidden until enough skills are tested: the card counts them instead.
@@ -4940,15 +4987,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     anim($('h-rline'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + (m.progress === null ? 0 : m.progress) + ')' }], { duration: 900, delay: 200, easing: EASE, fill: 'forwards' });
     anim($('h-badge').parentNode, [{ transform: 'scale(.6) rotate(-8deg)' }, { transform: 'scale(1.06)', offset: .7 }, { transform: 'scale(1)' }], { duration: 650, easing: SPRING });
     $('h-streak').textContent = p.streak.days; $('h-fire').className = 'fire ' + (p.streak.days > 0 ? 'on' : 'off');
-    var Rw2 = window.CoachRewards, w = Rw2 ? Rw2.wallet(rows, game, today) : null;
-    $('h-coins').textContent = w ? w.balance : 0; $('mi-coins').textContent = w ? w.balance + ' coins' : '';
-    // Savings goal (pinned in the shop): coins toward one prize, plus the rank lock if it has one
-    var gb = $('h-goal'), go = Rw2 && w ? Rw2.goal(w, game, today, p.match.rank) : null; gb.hidden = !Rw2;
-    if (go) {
-      $('h-goal-n').textContent = go.prize.name; $('h-goal-c').textContent = go.have + ' / ' + go.need;
-      $('h-goal-note').textContent = go.left > 0 ? go.left + ' coins to go' + (go.rankOk ? '' : ' · unlocks at ' + go.prize.minRank + ' rank') : (go.rankOk ? 'You can get it now in the shop' : 'Coins ready · unlocks at ' + go.prize.minRank + ' rank');
-      anim($('h-goal-bar'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(' + go.pct + ')' }], { duration: 900, delay: 250, easing: SPRING, fill: 'forwards' });
-    } else { $('h-goal-n').textContent = 'Pick a prize to save for'; $('h-goal-c').textContent = ''; $('h-goal-note').textContent = 'Tap, then tap a prize in the shop twice to pin it.'; $('h-goal-bar').style.transform = 'scaleX(0)'; }
+    var Rw2 = window.CoachRewards; homeRank = m.rank; paintCoins(rows, game, today, true);
     var u = Rw2 ? Rw2.unlocks(rows, game, today, p.achievements.filter(function (a) { return a.unlocked; }).length) : null, lk = u ? looks(u) : {};
     $('h-title').textContent = lk.title ? lk.title.name : (p.ovr === null ? 'Test ' + (K.OVR_MIN_SKILLS - nT) + ' more skill' + (K.OVR_MIN_SKILLS - nT === 1 ? '' : 's') + ' to see your overall' : nT + ' of ' + p.attributes.length + ' skills tested');
     var inf = u && u.cards.inForm; $('h-card').className = 'pcard' + (inf ? ' inform' : lk.skin ? ' ' + lk.skin.id : '');
@@ -4958,8 +4997,6 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     var ph = photo(); $('h-photo').hidden = !ph; if (ph) $('h-photo').src = ph;
     $('h-fire').classList.remove('flame-blue', 'flame-purple', 'flame-white'); if (lk.flame) $('h-fire').classList.add(lk.flame.id);
     applyFrame('h-badge', lk.frame);
-    // Today's quests are drawn by paintGoals; coins stay what they were (log, check-in, research pick).
-    var dq = Rw2 ? Rw2.dailyQuests(rows, game, today) : null; $('h-qcoins').textContent = dq ? '+' + dq.earned + ' today' : '';
     // Level up next: the three lowest rated attributes (tap = Skills)
     var f = $('h-focus'); f.textContent = '';
     var rated = p.attributes.filter(function (a) { return a.rating !== null; }).sort(function (a, b) { return a.rating - b.rating; }).slice(0, 3);
