@@ -714,6 +714,9 @@
   //    (main lifts come first and stay), fewer ball drills. Under 10 min left = skip it.
   // item: a SESSION from parsePlan; nowMin: minutes after midnight (NY); loggedCats: today's WorkoutCategory values.
   var LATE_AFTER_MIN = 30, MIN_USEFUL_MIN = 10;
+  // Drill rows read "3 x 20 per foot (about 6 min)" (Dec 27) or, in older plans, "6 min".
+  function drillMins(details) { var s = String(details || ''), m = /\(about (\d+) min\)/.exec(s) || /^(\d+)\s*min$/.exec(s.trim()); return m ? +m[1] : null; }
+  function drillDose(details) { return String(details || '').replace(/\s*\(about \d+ min\)/, ''); }   // what he sees: sets and reps only
   function sessionKind(title) { var t = String(title || ''); return /^gym/i.test(t) ? 'gym' : /^stamina/i.test(t) ? 'stamina' : /^ball/i.test(t) ? 'ball' : null; }
   function loggedFor(kind, cats) {
     var re = kind === 'gym' ? /^gym/i : kind === 'stamina' ? /interval|tempo|retest|cooper/i : /^ball/i;
@@ -738,7 +741,7 @@
       return { kind: kind, cut: true, left: left, text: item.title + ': ' + left + ' min before ' + why + '. Run ' + left + ' min instead of ' + planned + '.' };
     }
     if (kind === 'ball') {
-      var used = 0; keep = kids.filter(function (c) { var mm = /(\d+)\s*min/.exec(c.details || ''); var d = mm ? +mm[1] : 0; if (used + d > left) return false; used += d; return true; });
+      var used = 0; keep = kids.filter(function (c) { var d = drillMins(c.details) || 0; if (used + d > left) return false; used += d; return true; });
     } else {
       var n = planned ? Math.max(1, Math.floor(kids.length * left / planned)) : kids.length; keep = kids.slice(0, n);
     }
@@ -1050,7 +1053,7 @@
 
   var api = {
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
-    lateAdvice: lateAdvice, sessionKind: sessionKind,
+    lateAdvice: lateAdvice, sessionKind: sessionKind, drillMins: drillMins, drillDose: drillDose,
     plannedToLog: plannedToLog,
     parseMeta: parseMeta, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, homeAlerts: homeAlerts, validateLog: validateLog, toRowArray: toRowArray,
@@ -2036,14 +2039,16 @@ window.CoachWeekly = module.exports; })();
   };
   // Ball work XP goes to the skills the logged drills train (the athlete, Dec 20: no Finishing XP without shooting).
   // Drill id prefix -> skills, from the Ball_Mastery_Library Block column. Game setting, not research.
-  // Drills outside the weak-foot block are counted as strong-foot (right) reps. A ball session with no drill rows
+  // Both feet (the athlete, Dec 24: "it gave me XP on the right leg, but I did both legs for everything"): every drill outside
+  // the weak-foot block counts for the right AND the left foot. Weak-foot drills count for the left only, except WF3,
+  // which alternates feet every rep. The session's total XP does not change, only how it is shared. A session with no drill rows
   // that day keeps the old even split (XP_MAP['Ball work']), because the log does not say what was trained.
   var DRILL_SKILLS = {
-    T: ['dribbling', 'touch', 'right'], R: ['touch', 'passing', 'right'], P: ['touch', 'scanning', 'right'],
-    D: ['dribbling', 'right'], WF: ['left'], PS: ['passing', 'right'], FN: ['finishing', 'right'],
-    FT: ['touch', 'right'], HD: ['aerial'], MV: ['positioning']
+    T: ['dribbling', 'touch', 'right', 'left'], R: ['touch', 'passing', 'right', 'left'], P: ['touch', 'scanning', 'right', 'left'],
+    D: ['dribbling', 'right', 'left'], WF: ['left'], PS: ['passing', 'right', 'left'], FN: ['finishing', 'right', 'left'],
+    FT: ['touch', 'right', 'left'], HD: ['aerial'], MV: ['positioning'], WF3: ['right', 'left']
   };
-  function drillSkills(name) { var m = /^([A-Z]+)\d*\s\u00b7\s/.exec(str(name)); return m && DRILL_SKILLS[m[1]] ? DRILL_SKILLS[m[1]] : null; }
+  function drillSkills(name) { var m = /^(([A-Z]+)\d*)\s\u00b7\s/.exec(str(name)); return m ? DRILL_SKILLS[m[1]] || DRILL_SKILLS[m[2]] || null : null; }
   // Set_Log rows -> per date: { skill: share } for ball drills done (each drill weighs the same, split over its skills).
   function ballShares(setRows) {
     var drills = {};
@@ -3038,6 +3043,13 @@ window.CoachSkills = module.exports; })();
     if ((m = /^(\d+)\s*(reps|rounds)/i.exec(h))) return { type: 'reps', sets: /rounds/i.test(m[2]) ? Number(m[1]) : 1, reps: /reps/i.test(m[2]) ? Number(m[1]) : null, score: true };
     return { type: 'time', sets: 1, each: null, unit: 'min', score: score };   // unknown text: ask for minutes, never guess reps
   }
+  // Timed drill with a known set length ("4 x 45 s"): he taps the SETS he did, code turns them into minutes for the log.
+  function setsToMinutes(measure, sets) {
+    var n = num(sets); if (!measure || measure.type !== 'time' || !measure.each || n === null || isNaN(n) || n <= 0) return null;
+    return Math.round(n * measure.each / (measure.unit === 'min' ? 1 : 60) * 100) / 100;
+  }
+  // "3 x 20 per foot" -> "per foot", "4 x 10 per side" -> "per side", else ''. So the log says what one number means.
+  function perWhat(how) { var m = /\b(?:per|each)\s+(foot|side)\b/i.exec(str(how)); return m && !/\(\d+\s+each\s+foot\)/i.test(str(how)) ? 'per ' + m[1].toLowerCase() : ''; }
   // drill: { id, drill }, entry: time -> { minutes } ; reps -> { sets: [{ reps, clean }] }. Exercise = "ID · drill" (the XP code reads it).
   function drillRows(todayYmd, drill, measure, entry) {
     var name = str(drill && drill.id) + ' \u00b7 ' + str(drill && drill.drill).slice(0, 50), errors = [];
@@ -3088,7 +3100,7 @@ window.CoachSkills = module.exports; })();
   }
   function addDaysS(ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 
-  var api = { WARM: WARM, SKIP_REASONS: SKIP_REASONS, isSkip: isSkip, skipRow: skipRow, drillMeasure: drillMeasure, drillRows: drillRows, skipCarry: skipCarry, skipKind: skipKind, SET_LOG_HEADER: SET_LOG_HEADER, EFFORTS: EFFORTS, STEP: STEP, lastSession: lastSession, prefill: prefill, suggest: suggest, toRows: toRows, history: history, plannedExercises: plannedExercises, gymDay: gymDay };
+  var api = { WARM: WARM, SKIP_REASONS: SKIP_REASONS, isSkip: isSkip, skipRow: skipRow, drillMeasure: drillMeasure, setsToMinutes: setsToMinutes, perWhat: perWhat, drillRows: drillRows, skipCarry: skipCarry, skipKind: skipKind, SET_LOG_HEADER: SET_LOG_HEADER, EFFORTS: EFFORTS, STEP: STEP, lastSession: lastSession, prefill: prefill, suggest: suggest, toRows: toRows, history: history, plannedExercises: plannedExercises, gymDay: gymDay };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CoachSets = api;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -3378,7 +3390,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
         if (it.details) more.appendChild(el('div', '', it.details));
         if (it.children.length) {
           var ul = el('ul');
-          it.children.forEach(function (c) { ul.appendChild(el('li', '', c.title + (c.details ? ' - ' + c.details : '') + (c.source ? '  [' + c.source + ']' : ''))); });
+          it.children.forEach(function (c) { ul.appendChild(el('li', '', c.title + (c.details ? ' - ' + L.drillDose(c.details) : '') + (c.source ? '  [' + c.source + ']' : ''))); });
           more.appendChild(ul);
         }
       }
@@ -3692,7 +3704,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   var drillState = { list: [], lib: null };
   function plannedDrills(vm) {
     var out = [];
-    ((vm && vm.timeline) || []).forEach(function (it) { if (it.section === 'SESSION' && /^ball work/i.test(String(it.title))) (it.children || []).forEach(function (c) { if (c.source) out.push({ id: c.source, drill: c.title, mins: (/(\d+)\s*min/.exec(c.details || '') || [])[1] || '' }); }); });
+    ((vm && vm.timeline) || []).forEach(function (it) { if (it.section === 'SESSION' && /^ball work/i.test(String(it.title))) (it.children || []).forEach(function (c) { if (c.source) out.push({ id: c.source, drill: c.title, mins: L.drillMins(c.details) || '' }); }); });
     return out;
   }
   function loadDrillsUI() {
@@ -3702,7 +3714,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       drillState.list = plannedDrills(lastVm).map(function (p) {
         var d = lib[p.id] || { id: p.id, drill: p.drill, how: '' }, m = CS.drillMeasure(d.how);
         var sets = []; if (m.type === 'reps') for (var i = 0; i < (m.sets || 1); i++) sets.push({ reps: m.reps ? String(m.reps) : '', clean: '' });
-        return { id: p.id, drill: d.drill || p.drill, how: d.how, m: m, state: '', minutes: p.mins || d.minutes || '', clean: '', sets: sets };
+        return { id: p.id, drill: d.drill || p.drill, how: d.how, m: m, state: '', minutes: p.mins || d.minutes || '', done: m.type === 'time' && m.each ? m.sets : '', clean: '', sets: sets };
       });
       $('drills-note').textContent = drillState.list.length ? 'Tap Did it and fill in what you really did, or Skip with a reason. Untouched drills are not saved.' : 'No drills in today\'s plan. Save the session as usual.';
       renderDrills();
@@ -3715,7 +3727,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     var box = $('drills-box'); box.textContent = '';
     drillState.list.forEach(function (d) {
       var c = el('div', 'drl'); c.appendChild(el('h3', '', d.id + ' \u00b7 ' + d.drill));
-      c.appendChild(el('div', 'sub', (d.how ? 'Plan: ' + d.how : 'Plan: ' + (d.minutes ? d.minutes + ' min' : 'see Home')) + ' \u00b7 ' + (d.m.type === 'time' ? 'timed drill' : 'sets x reps')));
+      c.appendChild(el('div', 'sub', d.how ? 'Plan: ' + d.how : 'Plan: ' + (d.minutes ? d.minutes + ' min' : 'see Home')));
       var acts = el('div', 'acts');
       [['done', 'Did it'], ['no time', 'Skip \u00b7 time'], ['pain', 'Skip \u00b7 pain'], ['no gear', 'Skip \u00b7 gear']].forEach(function (o) {
         var b = el('button', '', o[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(d.state === o[0]));
@@ -3725,12 +3737,12 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
       c.appendChild(acts);
       if (d.state === 'done') {
         if (d.m.type === 'time') {
-          var hh = el('div', 'rh'); hh.appendChild(el('span', '')); hh.appendChild(el('span', '', 'minutes you did')); hh.appendChild(el('span', '', d.m.score ? 'hits / clean' : '')); c.appendChild(hh);
-          var r = el('div', 'reps'); r.appendChild(el('span', 'n', '')); r.appendChild(miniStep(d.minutes, 1, '', function (v) { d.minutes = v; }));
+          var hh = el('div', 'rh'); hh.appendChild(el('span', '')); hh.appendChild(el('span', '', d.m.each ? 'sets you did (' + d.m.each + ' ' + d.m.unit + ' each)' : 'minutes you did')); hh.appendChild(el('span', '', d.m.score ? 'hits / clean' : '')); c.appendChild(hh);
+          var r = el('div', 'reps'); r.appendChild(el('span', 'n', '')); r.appendChild(d.m.each ? miniStep(d.done, 1, '', function (v) { d.done = v; }) : miniStep(d.minutes, 1, '', function (v) { d.minutes = v; }));
           if (d.m.score) r.appendChild(miniStep(d.clean, 1, '', function (v) { d.clean = v; })); else r.appendChild(el('span', ''));
           c.appendChild(r);
         } else {
-          var hr = el('div', 'rh'); hr.appendChild(el('span', '')); hr.appendChild(el('span', '', 'reps')); hr.appendChild(el('span', '', d.m.score ? 'clean' : '')); c.appendChild(hr);
+          var hr = el('div', 'rh'); hr.appendChild(el('span', '')); hr.appendChild(el('span', '', ('reps ' + CS.perWhat(d.how)).trim())); hr.appendChild(el('span', '', d.m.score ? 'clean' : '')); c.appendChild(hr);
           d.sets.forEach(function (x, i) {
             var r2 = el('div', 'reps'); r2.appendChild(el('span', 'n', 'S' + (i + 1)));
             r2.appendChild(miniStep(x.reps, 1, '', function (v) { x.reps = v; }));
@@ -3749,7 +3761,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     drillState.list.forEach(function (d) {
       if (!d.state) return;
       if (d.state !== 'done') { var sk = CS.skipRow(today, d.id + ' \u00b7 ' + String(d.drill).slice(0, 50), d.state); if (sk.ok) rows.push(sk.row); return; }
-      var r = CS.drillRows(today, d, d.m, d.m.type === 'time' ? { minutes: d.minutes, clean: d.clean } : { sets: d.sets.map(function (x) { return { reps: x.reps, clean: x.clean === '' ? null : x.clean }; }) });
+      var r = CS.drillRows(today, d, d.m, d.m.type === 'time' ? { minutes: d.m.each ? CS.setsToMinutes(d.m, d.done) : d.minutes, clean: d.clean } : { sets: d.sets.map(function (x) { return { reps: x.reps, clean: x.clean === '' ? null : x.clean }; }) });
       if (r.ok) rows = rows.concat(r.rows); else r.errors.forEach(function (e) { errors.push(d.id + ': ' + e); });
     });
     return { ok: !errors.length, errors: errors, rows: rows };
