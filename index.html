@@ -441,7 +441,7 @@
   .task .ck:focus-visible, .task .th:focus-visible, .kid > button:focus-visible, .goalrow:focus-visible, .liftc > button:focus-visible, .dtile:focus-visible { outline:3px solid var(--accent); outline-offset:-3px; border-radius:12px; }
   .task .chev, .kid .chev, .liftc .chev { color:var(--muted); transition:transform .25s; } .task.open > .tr .chev, .kid.open > button .chev, .liftc.open > button .chev { transform:rotate(90deg); }
   .task.done .th b { color:var(--muted); } .task .tm { padding:4px 14px 14px; font-size:14.5px; }
-  .task .tm .card { border:0; padding:0; margin:0; background:none; } .task .tm #s-send { bottom:calc(env(safe-area-inset-bottom) + 86px); }
+  .task .tm .card { border:0; padding:0; margin:0; background:none; } .task .tm #s-send { position:static; }   /* inside a task, sticky sat 86px too high and covered the error line (Dec 29) */
   .docked .undocked-only { display:none !important; }
   .kid { border-top:1px solid var(--line); } .kid:first-child { border-top:0; }
   .kid > button { all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:grid; grid-template-columns:52px 1fr auto; gap:10px; align-items:center; min-height:60px; padding:4px 0; }
@@ -628,6 +628,7 @@
       </div>
       <div id="tests-wrap" hidden>
         <p class="notice">Type only the tests you did. Times from phone slow-motion video. Each result is checked against a sensible range; nothing is guessed.</p>
+        <div id="tests-today" class="tests" hidden></div>
         <div id="tests-box"></div>
       </div>
       <div id="card-wrap" hidden>
@@ -755,6 +756,13 @@
   // First planned day that holds one of these tests; '' when none does.
   function nextTest(days, ids) {
     return (days || []).filter(function (d) { return d.tests.some(function (t) { return ids.indexOf(t) >= 0; }); }).map(function (d) { return d.date; }).sort()[0] || '';
+  }
+  // Test ids of the test block in today's plan ([] on any other day). A missed block keeps its first date (the engine offers it
+  // again for 3 days), so take the latest one that has started, and only when the plan really holds a test session.
+  function testsToday(vm) {
+    if (!vm || !vm.meta || !(vm.timeline || []).some(function (it) { return it.section === 'SESSION' && /^skill tests/i.test(str(it.title)); })) return [];
+    var d = (vm.meta.testDays || []).filter(function (x) { return x.date <= vm.meta.date; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+    return d ? d.tests.slice() : [];
   }
   // What the day's color means (engine rule: load vs last week, a log from yesterday, sleep). -> lines to show.
   function zoneText(zone, why) {
@@ -1123,7 +1131,7 @@
     PLAN_HEADER: PLAN_HEADER, LOG_COLUMNS: LOG_COLUMNS, SLEEP_QUALITY: SLEEP_QUALITY, TIMELINE: TIMELINE,
     lateAdvice: lateAdvice, sessionKind: sessionKind, drillMins: drillMins, drillDose: drillDose,
     plannedToLog: plannedToLog,
-    parseMeta: parseMeta, nextTest: nextTest, zoneText: zoneText, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY, TIME_ZONE: TIME_ZONE,
+    parseMeta: parseMeta, testsToday: testsToday, nextTest: nextTest, zoneText: zoneText, splitMealDetails: splitMealDetails, startMinutes: startMinutes, todayNY: todayNY, TIME_ZONE: TIME_ZONE,
     safeHttpsUrl: safeHttpsUrl, parsePlan: parsePlan, alertRows: alertRows, homeAlerts: homeAlerts, validateLog: validateLog, toRowArray: toRowArray,
     restDay: restDay, CATEGORIES: CATEGORIES, SLEEP_CHOICES: SLEEP_CHOICES, MINUTE_CHOICES: MINUTE_CHOICES, BODY_PARTS: BODY_PARTS, PAIN_SIGNS: PAIN_SIGNS,
     morningLog: morningLog, sessionLog: sessionLog, plannedSessions: plannedSessions,
@@ -1183,7 +1191,8 @@
     var code = err && err.code;
     var s = CONFIG.server;
     switch (code) {
-      case 'needs_reauth': return s + ' sign-in expired. Reconnect it in claude.ai Settings > Connectors, then reload.';
+      case 'needs_reauth': if (root.CoachGoogle) return 'Your Google sign-in ran out. Sign in again and it is sent.';
+        return s + ' sign-in expired. Reconnect it in claude.ai Settings > Connectors, then reload.';
       case 'server_not_connected': return s + ' isn\'t connected. Add it in claude.ai Settings > Connectors, then reload.';
       case 'selection_required': return 'You have two ' + s + ' connectors. Pick one when Claude asks, then reload.';
       case 'approval_required': case 'consent_required': return 'The app needs your OK to use ' + s + '. Tap the button again and choose Allow.';
@@ -1401,13 +1410,20 @@
   function appendGame(row) { return rawAppendGame(row).then(function (r) { return r.mode === 'live' && !r.ok ? kept(r, queue('game', row)) : r; }); }
   function appendSets(rows) { return rawAppendSets(rows).then(function (r) { return r.mode === 'live' && !r.ok ? kept(r, queue('sets', rows)) : r; }); }
   function same(a, b, keys) { return keys.every(function (k) { return String(a[k] === undefined ? '' : a[k]).trim() === String(b[k] === undefined ? '' : b[k]).trim(); }); }
+  function testParts(det) { return String(det || '').replace(/^Tests:\s*/, '').split(/\s*;\s*/).filter(Boolean); }
   function alreadyThere(item) {
     if (item.kind === 'game') return readGame().then(function (g) { return g.mode === 'live' && g.rows.some(function (x) { return same(x, item.payload, GAME_COLS); }); });
     if (item.kind === 'sets') return readSets().then(function (g) { var p = item.payload || []; return g.mode === 'live' && p.length > 0 && p.every(function (row) { return g.rows.some(function (x) { return same(x, row, ['Date', 'Exercise', 'Set', 'Weight', 'Reps', 'Effort']); }); }); });
     return readDaily().then(function (d) {
       if (d.mode !== 'live' || !d.values || !d.values.length) return false;
       var h = d.values[0].map(function (x) { return String(x).trim(); }), keys = Object.keys(item.payload).filter(function (k) { return h.indexOf(k) >= 0 && String(item.payload[k]) !== ''; });
-      return d.values.slice(1).some(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] === undefined ? '' : r[i]; }); return keys.every(function (k) { return Number(o[k]) === Number(item.payload[k]) && !isNaN(Number(o[k])) || String(o[k]).trim() === String(item.payload[k]).trim(); }); });
+      var tests = testParts(item.payload.SessionDetails);
+      return d.values.slice(1).some(function (r) { var o = {}; h.forEach(function (k, i) { o[k] = r[i] === undefined ? '' : r[i]; });
+        // One test block a day: every waiting result is already in today's test row (typed in for him), even if effort or minutes differ.
+        if (item.payload.WorkoutCategory === 'Skill test' && tests.length && o.WorkoutCategory === 'Skill test' && String(o.Date).slice(0, 10) === item.payload.Date) {
+          var have = testParts(o.SessionDetails); if (tests.every(function (x) { return have.indexOf(x) >= 0; })) return true;
+        }
+        return keys.every(function (k) { return Number(o[k]) === Number(item.payload[k]) && !isNaN(Number(o[k])) || String(o[k]).trim() === String(item.payload[k]).trim(); }); });
     });
   }
   // -> { sent, skipped (already in the sheet), left, notice }. Stops at the first failure so the order is kept.
@@ -1503,7 +1519,7 @@
   function withOffset(t) { return /[zZ]|[+-]\d\d:\d\d$/.test(t) ? t : t + nyOffset(t.slice(0, 10)); }
 
   function api(url, opts) {
-    var t = token(); if (!t) return Promise.reject({ code: 'needs_reauth' });
+    var t = token(); if (!t) { showGate(); return Promise.reject({ code: 'needs_reauth' }); }   // signed out while the app stayed open: ask right away (the athlete, Dec 29)
     opts = opts || {}; opts.headers = Object.assign({ Authorization: 'Bearer ' + t }, opts.headers || {});
     return fetch(url, opts).then(function (r) {
       if (r.status === 401) { ls.removeItem(TOK); showGate(); throw { code: 'needs_reauth' }; }
@@ -1554,7 +1570,7 @@
       };
       return;
     }
-    g.innerHTML = logo + '<h1 style="margin:0;font-family:Space Grotesk,sans-serif">Coach</h1><p style="margin:0;color:#A9BDB0;max-width:320px">Sign in with Google to see today\'s plan and log.</p>' +
+    g.innerHTML = logo + '<h1 style="margin:0;font-family:Space Grotesk,sans-serif">Coach</h1><p style="margin:0;color:#A9BDB0;max-width:320px">Sign in with Google to see today\'s plan and log. Google signs you out after an hour. Anything you just saved is kept on this phone and sent after you sign in.</p>' +
       '<button id="cg-in" style="' + btn + '">Sign in with Google</button><button id="cg-reset" style="background:none;border:0;color:#A9BDB0;text-decoration:underline">Change setup</button>';
     doc.body.appendChild(g);
     doc.getElementById('cg-in').onclick = function () { signIn(false); };
@@ -4121,6 +4137,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     if (field === 'pain') { $('pain-sore').hidden = v !== 'soreness'; $('pain-warn').hidden = v !== 'warning'; }
     if (field === 'soreness') { $('where-wrap').hidden = !(Number(v) > 0); $('pain-note').hidden = !(Number(v) >= 7); }
     if (field === 'category') { $('dist-wrap').hidden = !/Cooper/.test(v); $('tests-wrap').hidden = v !== 'Skill test'; $('card-wrap').hidden = v !== 'Match'; $('head-wrap').hidden = v !== 'Ball work';
+      if (v === 'Skill test') placeTests();
       $('run-wrap').hidden = !/^(Intervals|Tempo run)$/.test(v); $('sets-wrap').hidden = !/^Gym/.test(v); if (/^Gym/.test(v)) loadSetsUI();
       $('s-follow').hidden = !v; $('ball-wrap').hidden = $('drills-wrap').hidden = v !== 'Ball work'; if (v === 'Ball work') loadDrillsUI(); }
   }
@@ -4150,6 +4167,14 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
   choiceBox('painWhere', L.BODY_PARTS);
   // Test block inputs (one per test, grouped) and the match card. Numbers are checked by CoachSkills (src/skills/game.js).
   var K = window.CoachSkills;
+  var testHome = {};
+  // Today's planned tests sit open on top, in the plan's order; every other test stays in its fold (the athlete, Dec 29: he could not log).
+  function placeTests() {
+    var top = $('tests-today'), ids = L.testsToday(planVm);
+    Array.prototype.slice.call(top.children).forEach(function (w) { testHome[w.dataset.test].appendChild(w); });
+    ids.forEach(function (id) { var w = document.querySelector('#tests-box [data-test="' + id + '"]'); if (w) top.appendChild(w); });
+    top.hidden = !top.children.length;
+  }
   (function buildTestInputs() {
     var box = $('tests-box'); var groups = {};
     // One main test per skill, with its how-to on tap; the older extra tests stay in their own fold (the athlete, Dec 27).
@@ -4167,7 +4192,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
           var inp = el('input'); inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = 'any'; inp.id = 't-' + t.id; w.appendChild(inp);
         }
         if (t.how) { var hw = el('details', 'src'); hw.appendChild(el('summary', '', 'How to do it' + (t.top ? ' \u00b7 pro ' + t.top.value + ' ' + t.unit : ''))); hw.appendChild(el('div', '', t.how)); w.appendChild(hw); }
-        grid.appendChild(w);
+        w.dataset.test = t.id; testHome[t.id] = grid; grid.appendChild(w);
       });
       if (g === 'Physical') { var bw = el('div'); var bl = el('label', '', 'Body weight today (kg), for strength'); bl.setAttribute('for', 't-bw'); bw.appendChild(bl); var bi = el('input'); bi.type = 'number'; bi.inputMode = 'decimal'; bi.id = 't-bw'; bw.appendChild(bi); grid.appendChild(bw); }
       d.appendChild(grid); box.appendChild(d);
@@ -4219,19 +4244,26 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     });
   }
 
+  // What is still missing, as a pop-up line and scrolled into view: the Save button used to cover the list (the athlete, Dec 29).
+  function showErrors(kind, list) {
+    var errs = $(kind + '-errors'); errs.textContent = ''; list.forEach(function (x) { errs.appendChild(el('li', '', x)); });
+    if (!list.length) return;
+    toast('Not saved yet. ' + list[0]); errs.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  }
   function save(kind, v, after) {
     var errs = $(kind + '-errors'), btn = $(kind + '-send'), out = $(kind + '-result');
     errs.textContent = '';
-    if (!v.ok) { v.errors.forEach(function (x) { errs.appendChild(el('li', '', x)); }); return; }
+    if (!v.ok) { showErrors(kind, v.errors); return; }
     btn.disabled = true; out.textContent = 'Saving...';
     S.appendDailyReport(v.row).then(function (r) {
       out.textContent = r.notice;
+      if (r.queued) toast(r.notice);   // the list repaints and closes the form, so say it where it stays visible
       if (r.queued) r = { ok: true, notice: r.notice, queued: true };   // kept on the phone: it goes to the sheet by itself, so don't save it twice
       if (after) after(r.ok);
       if (r.ok) { btn.classList.remove('saved'); void btn.offsetWidth; btn.classList.add('saved'); }
       if (r.ok) { skillsLoaded = false; setTimeout(function () { loadHome(); if (kind === 's' && lastVm) showPlanned(lastVm); if (GAME_VIEWS.indexOf(current) >= 0) { skillsLoaded = true; loadSkills(); } }, 1500); }
       paintOutbox();
-      if (r.ok && kind === 's') { btn.disabled = false; btn.textContent = 'Saved. Log another session'; ['category', 'minutes', 'rpe', 'ballConfidence', 'headers', 'pain', 'painSigns', 'painWhere'].forEach(function (f) { set(f, ''); }); $('distanceM').value = ''; $('runKm').value = ''; setState.list = []; drillState.list = []; Array.prototype.forEach.call(document.querySelectorAll('#tests-box input, #card-box input'), function (i) { i.value = ''; }); skillsLoaded = false; }
+      if (r.ok && kind === 's') { btn.disabled = false; btn.textContent = 'Saved. Log another session'; ['category', 'minutes', 'rpe', 'ballConfidence', 'headers', 'pain', 'painSigns', 'painWhere'].forEach(function (f) { set(f, ''); }); $('distanceM').value = ''; $('runKm').value = ''; setState.list = []; drillState.list = []; Array.prototype.forEach.call(document.querySelectorAll('#tests-wrap input, #card-box input'), function (i) { i.value = ''; }); skillsLoaded = false; }
       else if (r.ok) { btn.textContent = ''; var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); var pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', 'currentColor'); pth.setAttribute('stroke-width', '3'); pth.setAttribute('stroke-linecap', 'round'); svg.appendChild(pth); btn.appendChild(svg); btn.appendChild(document.createTextNode('Saved')); }
       else btn.disabled = false;   // re-enable only on failure (the notice says to check the sheet first if unsure)
     });
@@ -4272,7 +4304,7 @@ window.COACH_QUESTS_DONE = ["Q-PAS-4","Q-MND-2","Q-TST-2","Q-PAS-1","Q-SPD-2","Q
     }
     var setsOut = /^Gym/.test(st.category) ? collectSets() : st.category === 'Ball work' ? collectDrills() : { ok: true, rows: [] };
     if (!setsOut.ok) extra = { ok: false, errors: setsOut.errors };
-    if (!extra.ok) { var errs = $('s-errors'); errs.textContent = ''; extra.errors.forEach(function (x) { errs.appendChild(el('li', '', x)); }); return; }
+    if (!extra.ok) { showErrors('s', extra.errors); return; }
     var cat = st.category;
     save('s', L.sessionLog({ category: st.category, minutes: st.minutes, rpe: st.rpe, ballConfidence: st.ballConfidence, distanceM: $('distanceM').value, details: extra.text, pain: st.pain, painSigns: st.painSigns, painWhere: st.painWhere }), function (ok) {
       if (ok && setsOut.rows.length) S.appendSets(setsOut.rows).then(function (r) { $('s-result').textContent += ' ' + r.notice; paintOutbox(); if (r.ok) showXp(cat); });
